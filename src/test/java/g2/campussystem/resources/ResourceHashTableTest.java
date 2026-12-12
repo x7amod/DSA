@@ -1,0 +1,120 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ */
+package g2.campussystem.resources;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import g2.campussystem.shared.Resource;
+import g2.campussystem.shared.ResourceType;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+
+/**
+ *
+ * @author Zainab Almahdi 202302211
+ */
+
+class ResourceHashTableTest {
+
+    @Test
+    void handlesCollisionsAndRemovesMiddleOfChain() {
+        ResourceHashTable table = new ResourceHashTable(4);
+        Resource a = resource("A");
+        Resource e = resource("E");
+        Resource i = resource("I");
+
+        // A, E and I map to the same bucket when capacity is 4.
+        table.put(a.getId(), a);
+        table.put(e.getId(), e);
+        table.put(i.getId(), i);
+
+        assertEquals(Optional.of(e), table.remove("E"));
+        assertEquals(Optional.of(a), table.get("A"));
+        assertEquals(Optional.of(i), table.get("I"));
+        assertFalse(table.containsKey("E"));
+        assertEquals(2, table.size());
+    }
+
+    @Test
+    void overwritingKeyDoesNotIncreaseSize() {
+        ResourceHashTable table = new ResourceHashTable(4);
+        Resource original = resource("R-101");
+        Resource replacement =
+                new Resource("R-101", "Replacement", ResourceType.LAB, 20, "B-ENG");
+
+        table.put(original.getId(), original);
+        table.put(replacement.getId(), replacement);
+
+        assertEquals(1, table.size());
+        assertEquals(Optional.of(replacement), table.get("R-101"));
+    }
+
+    @Test
+    void rehashesAboveLoadFactorThresholdAndKeepsEntries() {
+        ResourceHashTable table = new ResourceHashTable(4);
+        List<Resource> resources = List.of(
+                resource("A"),
+                resource("B"),
+                resource("C"),
+                resource("D"));
+
+        resources.subList(0, 3)
+                .forEach(r -> table.put(r.getId(), r));
+
+        assertEquals(0.375, table.loadFactor());
+
+        Resource fourth = resources.get(3);
+        table.put(fourth.getId(), fourth);
+
+        assertEquals(4, table.size());
+        assertEquals(0.5, table.loadFactor());
+
+        for (Resource resource : resources) {
+            assertEquals(Optional.of(resource), table.get(resource.getId()));
+        }
+    }
+
+    @Test
+    void missingRemovalDoesNotChangeTableAndClearEmptiesIt() {
+        ResourceHashTable table = new ResourceHashTable(4);
+        Resource stored = resource("R-101");
+        table.put(stored.getId(), stored);
+
+        assertEquals(Optional.empty(), table.remove("missing"));
+        assertEquals(1, table.size());
+        assertEquals(Optional.of(stored), table.get("R-101"));
+
+        assertEquals(List.of("R-101"), table.keys());
+
+        table.clear();
+
+        assertTrue(table.isEmpty());
+        assertEquals(0, table.size());
+        assertEquals(0.0, table.loadFactor());
+        assertTrue(table.keys().isEmpty());
+    }
+
+    @Test
+    void rejectsNullKeysAndMismatchedResourceIds() {
+        ResourceHashTable table = new ResourceHashTable();
+        Resource resource = resource("R-101");
+
+        assertThrows(NullPointerException.class, () -> table.put(null, resource));
+        assertThrows(NullPointerException.class, () -> table.get(null));
+        assertThrows(NullPointerException.class, () -> table.remove(null));
+        assertThrows(NullPointerException.class, () -> table.containsKey(null));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> table.put("R-102", resource));
+
+        assertTrue(table.isEmpty());
+    }
+
+    private static Resource resource(String id) {
+        return new Resource(id, "Resource " + id, ResourceType.LAB, 20, "B-ENG");
+    }
+}
+
