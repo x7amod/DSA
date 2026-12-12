@@ -19,6 +19,7 @@ import java.util.Optional;
  *
  * The input list must be sorted according to the comparator being used.
  * Each search takes O(log n) time, where n is the list size.
+ * If sorting is required first, the total time is O(n log n).
  */
 public final class BinarySearch {
 
