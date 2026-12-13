@@ -24,9 +24,11 @@ import java.util.function.Predicate;
 /**
  * Coordinates resource storage and indexes.
  *
- * ID lookup uses the hash table. Category lookup uses the BST.
- * Capacity searches sort a defensive copy on demand, then use binary search;
- * sorting costs O(n log n), followed by O(log n) search.
+ * ID lookup uses the hash table and takes O(1) time on average.
+ * Adding a category to the BST takes O(log C) on average and O(C) in
+ * the worst case, where C is the number of categories.
+ * Updating or removing a resource also scans that category's resource list.
+ * Capacity searches sort a copy on demand, taking O(n log n).
  */
 
 public final class ResourceService implements ResourceRepository {
