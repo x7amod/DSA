@@ -1,0 +1,256 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ */
+package g2.campussystem.resources;
+
+import g2.campussystem.shared.DuplicateIdException;
+import g2.campussystem.shared.NotFoundException;
+import g2.campussystem.shared.Resource;
+import g2.campussystem.shared.ResourceType;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Predicate;
+
+/**
+ *
+ * @author Zainab Almahdi 202302211
+ */
+
+/**
+ * Coordinates resource storage and indexes.
+ *
+ * ID lookup uses the hash table and takes O(1) time on average.
+ * Adding a category to the BST takes O(log C) on average and O(C) in
+ * the worst case, where C is the number of categories.
+ * Updating or removing a resource also scans that category's resource list.
+ * Capacity searches sort a copy on demand, taking O(n log n).
+ */
+
+public final class ResourceService implements ResourceRepository {
+
+    private static final Comparator<Resource> BY_CAPACITY =
+            Comparator.comparingInt(Resource::getCapacity);
+
+    private final ResourceHashTable resourcesById = new ResourceHashTable();
+    private final ResourceBST resourcesByCategory = new ResourceBST();
+
+    public void addResource(Resource resource) {
+        validateResource(resource);
+
+        String id = resource.getId();
+        if (resourcesById.containsKey(id)) {
+            throw new DuplicateIdException(id);
+        }
+
+        Resource stored = copyOf(resource);
+        resourcesById.put(id, stored);
+        resourcesByCategory.insert(categoryKey(stored), stored);
+    }
+
+    public void updateResource(Resource resource) {
+        validateResource(resource);
+
+        String id = resource.getId();
+        Resource previous = requireStored(id);
+
+        Resource replacement = copyOf(resource);
+        replacement.setAvailable(previous.isAvailable());
+        replacement.setBookingCount(previous.getBookingCount());
+
+        removeFromCategoryIndex(previous);
+        resourcesById.put(id, replacement);
+        resourcesByCategory.insert(categoryKey(replacement), replacement);
+    }
+
+    public void removeResource(String id) {
+        Objects.requireNonNull(id, "id");
+        Resource existing = requireStored(id);
+
+        removeFromCategoryIndex(existing);
+        resourcesById.remove(id);
+    }
+
+    /** Returns a defensive copy of the resource, or empty if the ID is absent. */
+    public Optional<Resource> getById(String id) {
+        Objects.requireNonNull(id, "id");
+        return resourcesById.get(id).map(ResourceService::copyOf);
+    }
+
+    /** Finds resources whose names contain the query, ignoring case. */
+    public List<Resource> searchByName(String name) {
+        Objects.requireNonNull(name, "name");
+        String query = name.trim().toLowerCase(Locale.ROOT);
+        if (query.isEmpty()) {
+            throw new IllegalArgumentException("name must not be blank");
+        }
+
+        Predicate<Resource> matches =
+                resource -> resource.getName().toLowerCase(Locale.ROOT).contains(query);
+        return LinearSearch.findAll(getAll(), matches);
+    }
+
+    /**
+     * Sorts a defensive copy by capacity on demand, then uses the binary-search
+     * helpers to return every resource whose capacity meets the minimum.
+     */
+    public List<Resource> searchByCapacityAtLeast(int minimumCapacity) {
+        List<Resource> sorted = getAll();
+        sorted.sort(BY_CAPACITY);
+
+        Optional<Resource> first =
+                BinarySearch.firstCapacityAtLeast(sorted, minimumCapacity);
+        if (first.isEmpty()) {
+            return List.of();
+        }
+
+        int firstIndex = BinarySearch.indexOf(sorted, BY_CAPACITY, first.get());
+        return new ArrayList<>(sorted.subList(firstIndex, sorted.size()));
+    }
+
+    public List<Resource> resourcesByCategory(String category) {
+        String key = categoryKey(category);
+        return copyResources(resourcesByCategory.search(key));
+    }
+
+    public List<String> categoriesSorted() {
+        return resourcesByCategory.inOrder();
+    }
+
+    /** Returns a deep defensive copy of the current resources. */
+    public List<Resource> getAll() {
+        List<Resource> result = new ArrayList<>(resourcesById.size());
+
+        for (String id : resourcesById.keys()) {
+            Resource stored = resourcesById.get(id)
+                    .orElseThrow(() -> new IllegalStateException(
+                            "Resource index is inconsistent for id " + id));
+            result.add(copyOf(stored));
+        }
+
+        return result;
+    }
+
+    public void setAvailability(String resourceId, boolean available) {
+        requireStored(resourceId).setAvailable(available);
+    }
+
+    /** Increments the resource's booking count used as its popularity value. */
+    public void incrementPopularity(String resourceId) {
+        requireStored(resourceId).incrementBookingCount();
+    }
+
+    // ResourceRepository compatibility methods delegate to the service API.
+
+    @Override
+    public void add(Resource resource) {
+        addResource(resource);
+    }
+
+    @Override
+    public void update(Resource resource) {
+        updateResource(resource);
+    }
+
+    @Override
+    public void remove(String id) {
+        removeResource(id);
+    }
+
+    @Override
+    public Optional<Resource> findById(String id) {
+        return getById(id);
+    }
+
+    @Override
+    public List<Resource> findAll() {
+        return getAll();
+    }
+
+    @Override
+    public boolean contains(String id) {
+        Objects.requireNonNull(id, "id");
+        return resourcesById.containsKey(id);
+    }
+
+    private Resource requireStored(String id) {
+        Objects.requireNonNull(id, "id");
+        return resourcesById.get(id)
+                .orElseThrow(() -> new NotFoundException("resource", id));
+    }
+
+    private void removeFromCategoryIndex(Resource resource) {
+        String category = categoryKey(resource);
+        List<Resource> existing = resourcesByCategory.search(category);
+
+        if (!resourcesByCategory.delete(category)) {
+            throw new IllegalStateException(
+                    "Category index is inconsistent for " + category);
+        }
+
+        for (Resource current : existing) {
+            if (!current.getId().equals(resource.getId())) {
+                resourcesByCategory.insert(category, current);
+            }
+        }
+    }
+
+    private static void validateResource(Resource resource) {
+        Objects.requireNonNull(resource, "resource");
+        requireText(resource.getId(), "id");
+        requireText(resource.getName(), "name");
+
+        if (resource.getCapacity() <= 0) {
+            throw new IllegalArgumentException("capacity must be positive");
+        }
+
+        ResourceType type = Objects.requireNonNull(resource.getType(), "type");
+        // ResourceType is an enum, so every non-null value is a known category.
+        ResourceType.valueOf(type.name());
+    }
+
+    private static String categoryKey(Resource resource) {
+        return resource.getType().name();
+    }
+
+    private static String categoryKey(String category) {
+        requireText(category, "category");
+        try {
+            return ResourceType.valueOf(category.trim().toUpperCase(Locale.ROOT)).name();
+        } catch (IllegalArgumentException exception) {
+            throw new IllegalArgumentException("Unknown resource category: " + category,
+                    exception);
+        }
+    }
+
+    private static void requireText(String value, String field) {
+        Objects.requireNonNull(value, field);
+        if (value.isBlank()) {
+            throw new IllegalArgumentException(field + " must not be blank");
+        }
+    }
+
+    private static List<Resource> copyResources(List<Resource> resources) {
+        List<Resource> copies = new ArrayList<>(resources.size());
+        for (Resource resource : resources) {
+            copies.add(copyOf(resource));
+        }
+        return copies;
+    }
+
+    private static Resource copyOf(Resource resource) {
+        Resource copy = new Resource(
+                resource.getId(),
+                resource.getName(),
+                resource.getType(),
+                resource.getCapacity(),
+                resource.getBuildingId());
+        copy.setAvailable(resource.isAvailable());
+        copy.setBookingCount(resource.getBookingCount());
+        return copy;
+    }
+}
