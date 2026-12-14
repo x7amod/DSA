@@ -112,6 +112,26 @@ class ResourceHashTableTest {
 
         assertTrue(table.isEmpty());
     }
+    
+    @Test
+    void lookupAndStateMethodsWorkForEmptyAndPopulatedTable() {
+        ResourceHashTable table = new ResourceHashTable(4);
+
+        assertTrue(table.isEmpty());
+        assertEquals(0, table.size());
+        assertEquals(Optional.empty(), table.get("missing"));
+        assertFalse(table.containsKey("missing"));
+        assertTrue(table.keys().isEmpty());
+
+        Resource stored = resource("R-105");
+        table.put(stored.getId(), stored);
+
+        assertFalse(table.isEmpty());
+        assertEquals(1, table.size());
+        assertEquals(Optional.of(stored), table.get("R-105"));
+        assertTrue(table.containsKey("R-105"));
+        assertEquals(List.of("R-105"), table.keys());
+    }
 
     private static Resource resource(String id) {
         return new Resource(id, "Resource " + id, ResourceType.LAB, 20, "B-ENG");

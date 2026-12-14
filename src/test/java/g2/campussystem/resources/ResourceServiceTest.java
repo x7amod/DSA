@@ -16,6 +16,7 @@ import g2.campussystem.shared.ResourceType;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import g2.campussystem.shared.TestFixtures;
 
 /**
  *
@@ -120,6 +121,63 @@ class ResourceServiceTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> service.resourcesByCategory("UNKNOWN"));
+    }
+    
+    @Test
+    void bookingHooksThrowWhenResourceIsMissing() {
+        ResourceService service = new ResourceService();
+
+        assertThrows(
+                NotFoundException.class,
+                () -> service.setAvailability("R-404", false));
+        assertThrows(
+                NotFoundException.class,
+                () -> service.incrementPopularity("R-404"));
+    }
+
+    @Test
+    void repositoryMethodsDelegateToService() {
+        ResourceService service = new ResourceService();
+        ResourceRepository repository = service;
+
+        repository.add(resource("R-1", "Lab", ResourceType.LAB, 30));
+
+        assertTrue(repository.contains("R-1"));
+        assertEquals("Lab", repository.findById("R-1").orElseThrow().getName());
+        assertEquals(1, repository.findAll().size());
+
+        repository.update(resource("R-1", "Updated Lab", ResourceType.LAB, 40));
+
+        assertEquals(40, repository.findById("R-1").orElseThrow().getCapacity());
+
+        repository.remove("R-1");
+
+        assertFalse(repository.contains("R-1"));
+        assertTrue(repository.findById("R-1").isEmpty());
+        assertTrue(repository.findAll().isEmpty());
+
+        assertFalse(repository.contains("R-404"));
+        assertThrows(
+                NotFoundException.class,
+                () -> repository.update(
+                        resource("R-404", "Missing", ResourceType.LAB, 10)));
+        assertThrows(NotFoundException.class, () -> repository.remove("R-404"));
+    }
+    
+    @Test
+    void indexesSharedTestFixtures() {
+        ResourceService service = new ResourceService();
+
+        for (Resource resource : TestFixtures.resources()) {
+            service.addResource(resource);
+        }
+
+        assertEquals(4, service.getAll().size());
+        assertEquals(2, service.resourcesByCategory("LAB").size());
+        assertEquals(
+                List.of("CLASSROOM", "LAB", "STUDY_ROOM"),
+                service.categoriesSorted());
+        assertEquals(2, service.searchByName("lab").size());
     }
 
     private static Resource resource(
