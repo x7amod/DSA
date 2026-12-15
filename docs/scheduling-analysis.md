@@ -5,7 +5,7 @@ detection), #22 (course scheduler), #23 (sorting wired into resource
 management), #24 (this analysis and the tests).
 
 Notation: **n** = number of items (resources or courses), **V**/**E** = graph
-vertices/edges, **K** = number of conflicts found, **s** = time slots.
+vertices/edges, **K** = number of conflicts found, **s** = time slots, **k** = students enrolled in one course, **c** = courses one student takes.
 
 ---
 
@@ -83,9 +83,9 @@ back-to-back slots do not. Each pair gets one conflict per reason
 |---|---|
 | Sort scheduled courses by start time (own merge sort) | O(n log n) |
 | Sweep: for each course, scan forward while the next course starts before it ends; each overlapping pair is visited exactly once | O(n + K) |
-| Shared students per overlapping pair (set intersection of the smaller set) | O(min(s1, s2)) per pair |
+| Shared students per overlapping pair (set intersection of the smaller set) | O(min(k1, k2)) per pair |
 | Sort the result by (course, course, reason) | O(K log K) |
-| **Total** | **O(n log n + K log K + K * s)** |
+| **Total** | **O(n log n + K log K + K * k)** |
 
 The naive method compares every pair, O(n^2) however few conflicts there are. The
 sweep is output-sensitive: with few overlaps it is close to O(n log n). In the worst
@@ -105,7 +105,7 @@ DFS components in O(V + E). Courses with no conflict are left out of the cluster
 | `canEnroll`, `enroll` | O(log k + c): k = students in the course, c = courses the student takes |
 | `assignSlot` / `scheduleCourse`, `assignRoom`, `previewConflicts` | O(n): scan the other scheduled courses |
 | `listCourses`, `findAll` | O(n log n) |
-| `conflicts()` | O(n log n + K log K + K * s) |
+| `conflicts()` | O(n log n + K log K + K * k) |
 | `timetable()` | O(n log n + s log s) |
 
 Scheduling m courses one at a time therefore costs O(m * n), which is quadratic.
