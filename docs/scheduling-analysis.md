@@ -118,47 +118,44 @@ so there are no partial writes.
 
 ## 5. Empirical timings
 
-> **Environment of the numbers below:** Java 21.0.13.1 (OpenJDK 64-Bit Server VM), Linux amd64, 1 logical CPUs, max heap 964 MB.
-> This is the development sandbox, not the team's machines. **Before submitting,
-> re-run the benchmark on your own computer and replace this table and the line
-> above** (instructions at the end of this section). The sandbox has a single CPU,
-> so individual figures are noisy (a few of them are not monotonic because of JIT
-> warm-up and garbage collection). Read them for the order of growth, not for exact
-> values.
-
-Median of 9 runs after 5 warm-ups, in milliseconds (`ComplexityBenchmark`):
+Environment: Java 25.0.5.1 (OpenJDK 64-Bit Server VM), Windows 11 amd64, 12 logical
+CPUs, max heap 4056 MB. Median of 9 runs after 5 warm-ups, in milliseconds
+(`ComplexityBenchmark`). Individual figures are noisy (JIT warm-up and garbage
+collection), so read them for the order of growth, not for exact values.
 
 | Operation | n=100 | n=1,000 | n=10,000 |
 |---|---:|---:|---:|
-| Merge sort, resources by capacity | <0.01 | 0.12 | 0.88 |
-| Merge sort, resources by popularity (many ties) | 0.07 | 0.42 | 0.90 |
-| ResourceService.getResourcesSortedBy(CAPACITY) | 0.07 | 0.34 | 2.44 |
-| DFS recursive, random graph (V=n, E=2n) | 0.15 | 0.35 | 1.86 |
-| DFS iterative, random graph (V=n, E=2n) | 0.11 | 0.40 | 6.44 |
-| DFS recursive, chain of n (deepest case) | <0.01 | 0.02 | StackOverflowError |
-| DFS iterative, chain of n (deepest case) | <0.01 | 0.03 | 0.44 |
-| Cycle detection (findCycle), acyclic graph (full scan) | 0.05 | 0.48 | 7.10 |
-| Connected components, random graph | 0.09 | 1.04 | 13.54 |
-| ConflictDetector.detect (n courses, ~2 overlaps each) | 0.54 | 5.99 | 43.62 |
-| ConflictDetector.clusters (detect + DFS components) | 0.17 | 5.96 | 31.08 |
-| CourseScheduler: add n courses + enroll n students | 0.05 | 0.43 | 13.58 |
-| CourseScheduler: assignSlot for n courses (no conflicts) | 0.48 | 15.89 | 2088.23 |
-| CourseScheduler: conflicts() + timetable() on n scheduled | 0.09 | 1.34 | 22.42 |
+| Merge sort, resources by capacity | 0.17 | 0.37 | 2.84 |
+| Merge sort, resources by popularity (many ties) | 0.07 | 0.92 | 4.03 |
+| ResourceService.getResourcesSortedBy(CAPACITY) | 0.13 | 0.98 | 9.40 |
+| DFS recursive, random graph (V=n, E=2n) | 0.16 | 0.66 | 3.19 |
+| DFS iterative, random graph (V=n, E=2n) | 0.13 | 1.15 | 3.23 |
+| DFS recursive, chain of n (deepest case) | <0.01 | 0.07 | StackOverflowError |
+| DFS iterative, chain of n (deepest case) | 0.03 | 0.19 | 1.01 |
+| Cycle detection (findCycle), acyclic graph (full scan) | 0.21 | 1.51 | 5.50 |
+| Connected components, random graph | 0.46 | 4.94 | 8.01 |
+| ConflictDetector.detect (n courses, ~2 overlaps each) | 1.11 | 5.82 | 34.99 |
+| ConflictDetector.clusters (detect + DFS components) | 0.63 | 5.37 | 47.55 |
+| CourseScheduler: add n courses + enroll n students | 0.20 | 1.29 | 10.47 |
+| CourseScheduler: assignSlot for n courses (no conflicts) | 1.08 | 31.84 | 3407.96 |
+| CourseScheduler: conflicts() + timetable() on n scheduled | 0.35 | 3.47 | 28.26 |
 
 How the results line up with the theory (keeping the noise in mind):
 
 - **Sorting** grows only a little faster than linearly: 10 times more data cost
-  between 2 and 7 times more time in these runs, which is consistent with
-  O(n log n). Sorting by popularity (many ties) costs about the same as sorting by
-  capacity: merge sort has no bad input.
-- **DFS** is linear in V + E: 10 times more vertices cost roughly 5 to 15 times more
-  time. The 10,000-vertex chain overflows the call stack in the recursive version
-  but runs in under a millisecond in the iterative one.
-- **Conflict detection** at 10 times more courses cost about 7 times more time,
+  between about 4 and 10 times more time, which is consistent with O(n log n).
+  Sorting by popularity (many ties) costs about the same as sorting by capacity:
+  merge sort has no bad input.
+- **DFS** is linear in V + E at most: 10 times more vertices cost about 3 to 5 times
+  more time. Small inputs are dominated by fixed overhead and JIT warm-up, so the
+  growth looks even gentler than linear. The 10,000-vertex chain overflows the call
+  stack in the recursive version but takes about one millisecond in the iterative
+  one.
+- **Conflict detection** at 10 times more courses cost about 6 times more time,
   consistent with O(n log n + K) when each course overlaps about two others.
-- **`assignSlot` for n courses** is the one clearly super-linear row: about
-  16 ms at n = 1,000 against about 2 s at n = 10,000, roughly 130 times more for
-  10 times more courses. That is the O(n^2) total predicted in section 4.
+- **`assignSlot` for n courses** is the one clearly super-linear row: about 32 ms at
+  n = 1,000 against about 3.4 s at n = 10,000, roughly 107 times more for 10 times
+  more courses. That is the O(n^2) total predicted in section 4.
 
 To re-run on your computer: build the project (NetBeans: Clean and Build, or
 `mvn test-compile`), then run `ComplexityBenchmark` (NetBeans: right-click the
