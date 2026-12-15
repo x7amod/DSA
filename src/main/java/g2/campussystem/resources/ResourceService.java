@@ -34,7 +34,7 @@ import java.util.function.Predicate;
 public final class ResourceService implements ResourceRepository {
 
     private static final Comparator<Resource> BY_CAPACITY =
-            Comparator.comparingInt(Resource::getCapacity);
+            ResourceComparators.byCapacityAsc();
 
     private final ResourceHashTable resourcesById = new ResourceHashTable();
     private final ResourceBST resourcesByCategory = new ResourceBST();
@@ -99,8 +99,7 @@ public final class ResourceService implements ResourceRepository {
      * helpers to return every resource whose capacity meets the minimum.
      */
     public List<Resource> searchByCapacityAtLeast(int minimumCapacity) {
-        List<Resource> sorted = getAll();
-        sorted.sort(BY_CAPACITY);
+        List<Resource> sorted = ResourceComparators.sortResources(getAll(), BY_CAPACITY);
 
         Optional<Resource> first =
                 BinarySearch.firstCapacityAtLeast(sorted, minimumCapacity);
@@ -110,6 +109,18 @@ public final class ResourceService implements ResourceRepository {
 
         int firstIndex = BinarySearch.indexOf(sorted, BY_CAPACITY, first.get());
         return new ArrayList<>(sorted.subList(firstIndex, sorted.size()));
+    }
+
+    /**
+     * Lists every resource ordered by {@code key}: smallest capacity first,
+     * available first, or most booked first. Returns a new list of defensive
+     * copies; stored state and earlier results are untouched. The sorting itself
+     * lives in {@link ResourceComparators}; this method only delegates to it.
+     * Takes O(n log n) time.
+     */
+    public List<Resource> getResourcesSortedBy(SortKey key) {
+        Objects.requireNonNull(key, "key");
+        return ResourceComparators.sortResources(getAll(), ResourceComparators.forKey(key));
     }
 
     public List<Resource> resourcesByCategory(String category) {
