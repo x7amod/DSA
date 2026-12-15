@@ -16,6 +16,23 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
+      - name: Cache Maven dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ runner.os }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            maven-${{ runner.os }}-
       - name: Compile main and test sources
-        run: mvn -B test
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3; do
+            if mvn -B test 2>&1 | tee maven.log; then
+              exit 0
+            fi
+            if ! grep -q "status code: 429" maven.log || [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            echo "Maven Central returned 429; retrying in 15s (attempt $attempt of 3)..."
+            sleep 15
+          done
