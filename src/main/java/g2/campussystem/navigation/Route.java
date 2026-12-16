@@ -44,6 +44,11 @@ public final class Route {
         return totalDistance;
     }
 
+    /** Number of walkways walked, or 0 if empty. */
+    public int getStopCount() {
+        return isEmpty() ? 0 : path.size() - 1;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) {
