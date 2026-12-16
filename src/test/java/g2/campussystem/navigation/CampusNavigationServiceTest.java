@@ -242,4 +242,57 @@ class CampusNavigationServiceTest {
 
         assertEquals(List.of(LIBRARY), nav.history());
     }
+
+    // ---------- remaining methods ----------
+
+    @Test
+    void nullGraphIsRejected() {
+        assertThrows(NullPointerException.class, () -> new CampusNavigationService(null));
+    }
+
+    @Test
+    void newServiceStartsEmpty() {
+        CampusNavigationService nav = new CampusNavigationService();
+
+        assertFalse(nav.hasBuilding(LIBRARY));
+        assertNull(nav.currentLocation());
+        assertFalse(nav.canGoBack());
+        assertTrue(nav.history().isEmpty());
+        assertThrows(NotFoundException.class, () -> nav.walkTo(LIBRARY));
+    }
+
+    @Test
+    void hasBuildingIsTrueOnlyForBuildingsOnTheMap() {
+        CampusNavigationService nav = new CampusNavigationService(NavigationFixtures.campus());
+
+        assertTrue(nav.hasBuilding(LIBRARY));
+        assertFalse(nav.hasBuilding(MISSING));
+    }
+
+    @Test
+    void canGoBackIsTrueAfterTwoWalks() {
+        CampusNavigationService nav = new CampusNavigationService(NavigationFixtures.campus());
+        nav.walkTo(LIBRARY);
+        nav.walkTo(SCIENCE);
+
+        assertTrue(nav.canGoBack());
+    }
+
+    @Test
+    void describeRouteRejectsNullAndUnknownBuildings() {
+        CampusNavigationService nav = new CampusNavigationService(NavigationFixtures.campus());
+
+        assertThrows(NullPointerException.class, () -> nav.describeRoute(null));
+        assertThrows(NotFoundException.class,
+                () -> nav.describeRoute(new Route(List.of(LIBRARY, MISSING), 10)));
+    }
+
+    @Test
+    void clearHistoryOnAnEmptyHistoryIsSafe() {
+        CampusNavigationService nav = new CampusNavigationService(NavigationFixtures.campus());
+
+        nav.clearHistory();
+
+        assertTrue(nav.history().isEmpty());
+    }
 }

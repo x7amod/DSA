@@ -236,4 +236,10 @@ class DijkstraTest {
         }
         return lines;
     }
+
+    @Test
+    void nullGraphIsRejected() {
+        assertThrows(NullPointerException.class, () -> Dijkstra.dijkstra(null, LIBRARY));
+        assertThrows(NullPointerException.class, () -> Dijkstra.shortestPath(null, LIBRARY, SCIENCE));
+    }
 }
