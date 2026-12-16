@@ -190,4 +190,10 @@ class BreadthFirstSearchTest {
         }
         return graph;
     }
+
+    @Test
+    void nullGraphIsRejected() {
+        assertThrows(NullPointerException.class, () -> BreadthFirstSearch.bfs(null, LIBRARY));
+        assertThrows(NullPointerException.class, () -> BreadthFirstSearch.isConnected(null));
+    }
 }

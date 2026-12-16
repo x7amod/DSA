@@ -217,4 +217,26 @@ class CampusGraphTest {
         assertThrows(IllegalArgumentException.class, () -> new Edge(LIBRARY, 0));
         assertEquals(10, new Edge(LIBRARY, 10).getWeight());
     }
+
+    // ---------- listing and text ----------
+
+    @Test
+    void buildingIdsReturnsACopy() {
+        CampusGraph graph = NavigationFixtures.campus();
+
+        graph.buildingIds().clear();
+
+        assertEquals(4, graph.buildingIds().size());
+    }
+
+    @Test
+    void toStringListsEveryBuildingAndItsWalkways() {
+        CampusGraph graph = new CampusGraph();
+        graph.addBuilding(new Building("B-A", "A", ""));
+        graph.addBuilding(new Building("B-B", "B", ""));
+        graph.addPath("B-A", "B-B", 30);
+
+        assertEquals("Campus map:\n  B-A [-> B-B (30 m)]\n  B-B [-> B-A (30 m)]\n", graph.toString());
+        assertEquals("Campus map:\n", new CampusGraph().toString());
+    }
 }
