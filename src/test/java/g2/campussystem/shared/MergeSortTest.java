@@ -76,7 +76,7 @@ class MergeSortTest {
                 data[i] = (i * 7 + 3) % 11;
             }
             Integer[] expected = data.clone();
-            Arrays.sort(expected); // oracle only; the code under test never uses it
+            Arrays.sort(expected); // Used only as a reference oracle; the implementation under test never calls this method.
 
             MergeSort.sort(data, NATURAL);
 
@@ -106,7 +106,7 @@ class MergeSortTest {
         Random random = new Random(7);
         Item[] data = new Item[500];
         for (int i = 0; i < data.length; i++) {
-            data[i] = new Item(random.nextInt(5), "#" + i); // many equal keys
+            data[i] = new Item(random.nextInt(5), "#" + i); // Keys come from a small range to produce many duplicates.
         }
 
         MergeSort.sort(data, Comparator.comparingInt(Item::key));

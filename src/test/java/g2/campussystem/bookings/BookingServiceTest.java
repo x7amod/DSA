@@ -140,12 +140,12 @@ class BookingServiceTest {
         assertEquals(List.of(high.getStudentId(), low.getStudentId()),
                 service.priorityOrder().stream().map(StudentRequest::getStudentId).toList());
 
-        // While occupied, processing leaves the request queued and changes nothing.
+        // Since the room remains occupied, processing leaves the request queued without changing its state.
         assertTrue(service.processRequests().isEmpty());
         assertEquals(2, service.priorityOrder().size());
         assertEquals(BookingStatus.WAITING, high.getStatus());
 
-        // Free the slot through the repository without automatic FIFO promotion.
+        // The repository removes the occupant directly, bypassing the automatic FIFO promotion used by cancellation.
         ((BookingRepository) service).remove(occupant.getId());
         assertTrue(resources.findById(TestFixtures.LAB_A).orElseThrow().isAvailable());
 

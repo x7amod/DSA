@@ -13,7 +13,9 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests for {@link BreadthFirstSearch}, using the campus in {@link NavigationFixtures}.
+ * Tests the behavior of BreadthFirstSearch on the shared campus graph defined
+ * in NavigationFixtures. The tests cover traversal order, cycle handling,
+ * reachability, hop counts and validation of unknown or null inputs.
  *
  * @author Zahra Almosawi 202305120
  */
@@ -21,18 +23,20 @@ class BreadthFirstSearchTest {
 
     private static final String MISSING = "B-MARS";
 
-    // ---------- visit order ----------
+    // Traversal order
 
     @Test
     void visitsLevelByLevel() {
-        // Level 0: Student Center. Level 1: Library, Science. Level 2: Engineering.
+        // The search expands level by level: Student Center at depth 0,
+        // Library and Science at depth 1, and Engineering at depth 2.
         assertEquals(List.of(STUDENT_CENTER, LIBRARY, SCIENCE, ENGINEERING),
                 BreadthFirstSearch.bfs(NavigationFixtures.campus(), STUDENT_CENTER));
     }
 
     @Test
     void orderFollowsTheOrderWalkwaysWereAdded() {
-        // Engineering's walkways were added to Library first, then Science.
+        // LIBRARY was linked to ENGINEERING before SCIENCE, so the adjacency
+        // list preserves that insertion order during traversal.
         assertEquals(List.of(ENGINEERING, LIBRARY, SCIENCE, STUDENT_CENTER),
                 BreadthFirstSearch.bfs(NavigationFixtures.campus(), ENGINEERING));
     }
@@ -47,11 +51,12 @@ class BreadthFirstSearchTest {
         }
     }
 
-    // ---------- cycles ----------
+    // Cycles
 
     @Test
     void cycleEndsAndVisitsEachBuildingOnce() {
-        // A ring: A-B-C-D-A.
+        // The test builds a ring in which B-A connects to B-B, B-B to B-C,
+        // B-C to B-D and B-D back to B-A.
         CampusGraph ring = graphOf("B-A", "B-B", "B-C", "B-D");
         ring.addPath("B-A", "B-B", 10);
         ring.addPath("B-B", "B-C", 10);
@@ -61,20 +66,21 @@ class BreadthFirstSearchTest {
         List<String> order = BreadthFirstSearch.bfs(ring, "B-A");
 
         assertEquals(List.of("B-A", "B-B", "B-D", "B-C"), order);
-        assertEquals(4, Set.copyOf(order).size());   // no building twice
+        assertEquals(4, Set.copyOf(order).size());   // Each building appears only once despite the cycle.
         assertEquals(2, BreadthFirstSearch.hopDistance(ring, "B-A", "B-C"));
     }
 
     @Test
     void campusTriangleIsVisitedOnce() {
-        // Student Center, Library and Science form a cycle.
+        // Student Center, Library and Science form a triangle, so the cycle
+        // must not cause repeated visits.
         List<String> order = BreadthFirstSearch.bfs(NavigationFixtures.campus(), LIBRARY);
 
         assertEquals(4, order.size());
         assertEquals(4, Set.copyOf(order).size());
     }
 
-    // ---------- reachableFrom ----------
+    // Reachability
 
     @Test
     void reachableFromIncludesTheStartAndEverythingConnected() {
@@ -89,7 +95,7 @@ class BreadthFirstSearchTest {
                         NavigationFixtures.campusWithIsolatedBuilding(), NavigationFixtures.ISOLATED));
     }
 
-    // ---------- hopDistance ----------
+    // Hop distance
 
     @Test
     void hopDistanceToANeighbourIsOne() {
@@ -98,8 +104,9 @@ class BreadthFirstSearchTest {
 
     @Test
     void hopDistanceToADistantBuildingCountsWalkwaysNotMeters() {
-        // Fewest stops is Student Center -> Library -> Engineering: 2 walkways,
-        // even though Dijkstra's shortest route has 3.
+        // The fewest-walkway route uses two walkways, for example
+        // Student Center -> Library -> Engineering, whereas the
+        // distance-minimizing route uses three.
         assertEquals(2, BreadthFirstSearch.hopDistance(NavigationFixtures.campus(), STUDENT_CENTER, ENGINEERING));
     }
 
@@ -114,7 +121,7 @@ class BreadthFirstSearchTest {
                 NavigationFixtures.campusWithIsolatedBuilding(), LIBRARY, NavigationFixtures.ISOLATED));
     }
 
-    // ---------- isConnected ----------
+    // Connectivity
 
     @Test
     void campusIsConnected() {
@@ -128,7 +135,8 @@ class BreadthFirstSearchTest {
 
     @Test
     void twoSeparatePartsAreDisconnected() {
-        // A-B and C-D with no walkway between them.
+        // The graph contains two separate pairs, B-A-B-B and B-C-B-D, with no
+        // walkway linking the pairs.
         CampusGraph graph = graphOf("B-A", "B-B", "B-C", "B-D");
         graph.addPath("B-A", "B-B", 10);
         graph.addPath("B-C", "B-D", 10);
@@ -138,11 +146,11 @@ class BreadthFirstSearchTest {
         assertEquals(Set.of("B-C", "B-D"), BreadthFirstSearch.reachableFrom(graph, "B-C"));
         assertEquals(-1, BreadthFirstSearch.hopDistance(graph, "B-A", "B-D"));
 
-        graph.addPath("B-B", "B-C", 10);   // join the two parts
+        graph.addPath("B-B", "B-C", 10);   // Adding one link between the components reconnects the graph.
         assertTrue(BreadthFirstSearch.isConnected(graph));
     }
 
-    // ---------- empty, single and unknown ----------
+    // Empty, single-building and unknown-building cases
 
     @Test
     void emptyGraphCountsAsConnected() {
@@ -182,7 +190,7 @@ class BreadthFirstSearchTest {
         assertEquals(5, graph.pathCount());
     }
 
-    /** A graph with these buildings and no walkways. */
+    /** Creates a graph containing the given building identifiers with no walkways between them. */
     private static CampusGraph graphOf(String... ids) {
         CampusGraph graph = new CampusGraph();
         for (String id : ids) {

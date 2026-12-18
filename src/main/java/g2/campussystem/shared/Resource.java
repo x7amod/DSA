@@ -3,8 +3,10 @@ package g2.campussystem.shared;
 import java.util.Objects;
 
 /**
- * A bookable room, lab or study room. {@code available} and {@code bookingCount}
- * are owned by the resource service; bookings only toggle them through it.
+ * Represents a bookable campus space such as a classroom, laboratory or study
+ * room. The availability flag and booking count are treated as owned by the
+ * resource service; booking code changes them only by calling that service so
+ * that the two fields stay consistent with its records.
  */
 public class Resource {
 

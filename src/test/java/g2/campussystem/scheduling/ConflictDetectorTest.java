@@ -52,11 +52,11 @@ class ConflictDetectorTest {
         return reasons;
     }
 
-    // ------------------------------------------------------------ time overlap
+    // Time overlap
 
     @Test
     void partialOverlapIsATimeConflict() {
-        // Fixture slots: TS-1 09:00-10:30 and TS-2 10:00-11:30 overlap.
+        // In the fixture, TS-1 runs from 09:00 to 10:30 and TS-2 from 10:00 to 11:30, so the slots overlap.
         List<Conflict> conflicts = ConflictDetector.detect(
                 TestFixtures.courses(), List.of(),
                 slots(TestFixtures.CS101, TestFixtures.timeSlot("TS-1"),
@@ -98,7 +98,7 @@ class ConflictDetectorTest {
         assertTrue(ConflictDetector.overlaps(same, same));
     }
 
-    // ------------------------------------------------------------------ student
+    // Student conflicts
 
     @Test
     void sameStudentInBothOverlappingCoursesIsReportedWithTheStudentId() {
@@ -132,13 +132,14 @@ class ConflictDetectorTest {
         List<Enrollment> enrollments = List.of(
                 new Enrollment("S1", "CS101"), new Enrollment("S1", "CS101"));
 
-        // Disjoint slots: nothing to report at all.
+        // With disjoint slots, there is no overlap to report.
         assertTrue(ConflictDetector.detect(
                 TestFixtures.courses(), enrollments,
                 slots("CS101", TestFixtures.timeSlot("TS-1"),
                         "CS102", TestFixtures.timeSlot("TS-3"))).isEmpty());
 
-        // Overlapping slots: only the time overlap; the student is in just one course.
+        // With overlapping slots, the only issue is the time overlap because
+        // the duplicate enrollment belongs to a single course.
         List<Conflict> overlapping = ConflictDetector.detect(
                 TestFixtures.courses(), enrollments,
                 slots("CS101", TestFixtures.timeSlot("TS-1"),
@@ -153,7 +154,7 @@ class ConflictDetectorTest {
                 courses("A"), enrollments, slots("A", slot("S", 9, 0, 10, 0))).isEmpty());
     }
 
-    // --------------------------------------------------------------------- room
+    // Room conflicts
 
     @Test
     void sameRoomInOverlappingSlotsIsARoomConflict() {
@@ -181,7 +182,7 @@ class ConflictDetectorTest {
         assertEquals(List.of(ConflictReason.TIME_OVERLAP), reasons(differentRooms));
     }
 
-    // -------------------------------------------------------------- no conflict
+    // No-conflict cases
 
     @Test
     void nonConflictingTimetableReturnsAnEmptyList() {
@@ -200,7 +201,7 @@ class ConflictDetectorTest {
                 TestFixtures.courses(), List.of(), Map.of()).isEmpty());
     }
 
-    // ------------------------------------------------------------- determinism
+    // Determinism
 
     @Test
     void outputIsSortedByCourseIdRegardlessOfInputOrder() {
@@ -234,11 +235,11 @@ class ConflictDetectorTest {
                 () -> new Conflict("A", "A", ConflictReason.TIME_OVERLAP, ""));
     }
 
-    // ----------------------------------------------------------------- clusters
+    // Conflict clusters
 
     @Test
     void conflictsAreGroupedIntoClustersWithDfsComponents() {
-        // A-B overlap, B-C overlap (so A, B, C form one cluster); E-F overlap; D is alone.
+        // A overlaps B and B overlaps C, so A, B and C form one cluster; E overlaps F, and D is isolated.
         Map<String, TimeSlot> assignment = slots(
                 "A", slot("S1", 9, 0, 10, 0),
                 "B", slot("S2", 9, 30, 10, 30),
@@ -271,6 +272,6 @@ class ConflictDetectorTest {
         assertEquals(List.of("A", "B", "C"), graph.vertices());
         assertTrue(graph.hasEdge("A", "B"));
         assertTrue(graph.hasEdge("B", "A"));
-        assertEquals(2, graph.edgeCount()); // two reasons, still one undirected edge
+        assertEquals(2, graph.edgeCount()); // edgeCount counts directed edges, so one undirected pair contributes two.
     }
 }

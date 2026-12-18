@@ -1,6 +1,10 @@
 package g2.campussystem.shared;
 
-/** A campus building; the navigation module maps these by {@link #getId()}. */
+/**
+ * Represents a campus building with an identifier, a display name and an
+ * optional description. The navigation module indexes buildings by the value
+ * returned from getId(), so each identifier must be non-blank and unique.
+ */
 public class Building {
 
     private final String id;

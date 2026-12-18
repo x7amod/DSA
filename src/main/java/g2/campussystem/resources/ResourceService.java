@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package g2.campussystem.resources;
 
 import g2.campussystem.shared.DuplicateIdException;
@@ -17,20 +13,15 @@ import java.util.Optional;
 import java.util.function.Predicate;
 
 /**
+ * Coordinates resource storage and the lookup indexes built over it. Lookups
+ * by id use the hash table and take O(1) time on average. Adding a category to
+ * the binary search tree takes O(log C) time on average and O(C) in the worst
+ * case, where C is the number of categories. Updating or removing a resource
+ * also scans that category's resource list, and capacity searches sort a copy
+ * on demand, which takes O(n log n) time.
  *
  * @author Zainab Almahdi 202302211
  */
-
-/**
- * Coordinates resource storage and indexes.
- *
- * ID lookup uses the hash table and takes O(1) time on average.
- * Adding a category to the BST takes O(log C) on average and O(C) in
- * the worst case, where C is the number of categories.
- * Updating or removing a resource also scans that category's resource list.
- * Capacity searches sort a copy on demand, taking O(n log n).
- */
-
 public final class ResourceService implements ResourceRepository {
 
     private static final Comparator<Resource> BY_CAPACITY =
@@ -75,13 +66,19 @@ public final class ResourceService implements ResourceRepository {
         resourcesById.remove(id);
     }
 
-    /** Returns a defensive copy of the resource, or empty if the ID is absent. */
+    /**
+     * Returns a defensive copy of the resource with the given id, or an empty
+     * Optional if the id is absent.
+     */
     public Optional<Resource> getById(String id) {
         Objects.requireNonNull(id, "id");
         return resourcesById.get(id).map(ResourceService::copyOf);
     }
 
-    /** Finds resources whose names contain the query, ignoring case. */
+    /**
+     * Returns every resource whose name contains the query string, ignoring
+     * case. The query is trimmed and matched as a case-insensitive substring.
+     */
     public List<Resource> searchByName(String name) {
         Objects.requireNonNull(name, "name");
         String query = name.trim().toLowerCase(Locale.ROOT);
@@ -95,8 +92,10 @@ public final class ResourceService implements ResourceRepository {
     }
 
     /**
-     * Sorts a defensive copy by capacity on demand, then uses the binary-search
-     * helpers to return every resource whose capacity meets the minimum.
+     * Returns every resource whose capacity is at least the given minimum. The
+     * method sorts a defensive copy by capacity on demand, locates the first
+     * qualifying resource with binary search, and returns a new list containing
+     * all entries from that point onward.
      */
     public List<Resource> searchByCapacityAtLeast(int minimumCapacity) {
         List<Resource> sorted = ResourceComparators.sortResources(getAll(), BY_CAPACITY);
@@ -112,11 +111,11 @@ public final class ResourceService implements ResourceRepository {
     }
 
     /**
-     * Lists every resource ordered by {@code key}: smallest capacity first,
-     * available first, or most booked first. Returns a new list of defensive
-     * copies; stored state and earlier results are untouched. The sorting itself
-     * lives in {@link ResourceComparators}; this method only delegates to it.
-     * Takes O(n log n) time.
+     * Returns every resource ordered according to the given sort key: smallest
+     * capacity first, available first, or most booked first. The result is a
+     * new list of defensive copies, so stored state and earlier results remain
+     * untouched. The sorting logic lives in ResourceComparators; this method
+     * only delegates to it. The call takes O(n log n) time.
      */
     public List<Resource> getResourcesSortedBy(SortKey key) {
         Objects.requireNonNull(key, "key");
@@ -132,7 +131,10 @@ public final class ResourceService implements ResourceRepository {
         return resourcesByCategory.inOrder();
     }
 
-    /** Returns a deep defensive copy of the current resources. */
+    /**
+     * Returns a deep defensive copy of all currently stored resources, built by
+     * copying each entry indexed by id.
+     */
     public List<Resource> getAll() {
         List<Resource> result = new ArrayList<>(resourcesById.size());
 
@@ -150,12 +152,15 @@ public final class ResourceService implements ResourceRepository {
         requireStored(resourceId).setAvailable(available);
     }
 
-    /** Increments the resource's booking count used as its popularity value. */
+    /**
+     * Increments the resource's booking count, which serves as its popularity
+     * value.
+     */
     public void incrementPopularity(String resourceId) {
         requireStored(resourceId).incrementBookingCount();
     }
 
-    // ResourceRepository compatibility methods delegate to the service API.
+    // Methods required by the ResourceRepository interface delegate to the service API.
 
     @Override
     public void add(Resource resource) {
@@ -220,7 +225,7 @@ public final class ResourceService implements ResourceRepository {
         }
 
         ResourceType type = Objects.requireNonNull(resource.getType(), "type");
-        // ResourceType is an enum, so every non-null value is a known category.
+        // ResourceType is an enum, so every non-null value is already a valid category.
         ResourceType.valueOf(type.name());
     }
 

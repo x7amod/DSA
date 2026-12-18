@@ -2,7 +2,11 @@ package g2.campussystem.bookings;
 
 import java.util.List;
 
-/** FIFO waiting list of {@link StudentRequest} values backed by {@link CircularQueue}. */
+/**
+ * Represents a FIFO waiting list of StudentRequest values, delegating storage
+ * and ordering to a CircularQueue. Requests leave the queue in the same order
+ * in which they were added.
+ */
 public final class RequestQueue {
 
     private final CircularQueue<StudentRequest> requests = new CircularQueue<>();
@@ -39,7 +43,7 @@ public final class RequestQueue {
         return requests.remove(request);
     }
 
-    /** Returns a new list in FIFO order. */
+    /** Returns a new list containing the requests in FIFO order without modifying the queue. */
     public List<StudentRequest> snapshot() {
         return requests.snapshot();
     }

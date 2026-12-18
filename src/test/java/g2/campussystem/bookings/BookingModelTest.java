@@ -9,7 +9,7 @@ import g2.campussystem.shared.TimeSlot;
 import java.time.LocalDateTime;
 import org.junit.jupiter.api.Test;
 
-/** Booking-owned types: status changes and request value semantics. */
+/** Tests for booking-owned types, covering status transitions and the value semantics of requests. */
 class BookingModelTest {
 
     @Test

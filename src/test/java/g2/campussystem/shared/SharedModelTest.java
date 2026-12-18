@@ -9,7 +9,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
-/** Starter test: proves the shared model compiles and its guards work. */
+/** Tests the shared model to confirm it compiles and that its validation guards and fixture lookups behave correctly. */
 class SharedModelTest {
 
     @Test

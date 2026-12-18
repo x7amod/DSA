@@ -8,14 +8,18 @@ import java.util.NoSuchElementException;
 import java.util.Objects;
 
 /**
- * Array-backed binary min-heap of {@link StudentRequest} values. Ordering is
- * highest priority first ({@code HIGH} before {@code NORMAL} before {@code LOW}),
- * then earliest request time, then student, resource and time-slot ids so ties
- * are deterministic. Because {@link StudentRequest} has no separate booking id,
- * the student id is the first id used to break a tie.
+ * Stores StudentRequest values in an array-backed binary min-heap, a tree-shaped
+ * array in which each parent ranks ahead of its children. Requests are ordered
+ * by highest priority first (HIGH before NORMAL before LOW), then by earliest
+ * request time, and finally by student, resource and time-slot identifiers so
+ * that ties are resolved deterministically. Since StudentRequest carries no
+ * separate booking identifier, the student identifier is the first tie-breaker
+ * used here.
  *
- * <p>{@code offer}, {@code poll} and arbitrary removal take O(log n) time;
- * {@code peek} is O(1); heapifying an existing list is O(n). Space is O(n).</p>
+ * <p>Insertion (offer), polling (poll) and arbitrary removal
+ * take O(log n) time. Inspecting the top element (peek) is O(1),
+ * building a heap from an existing list is O(n), and total space usage is
+ * O(n).</p>
  */
 public final class BookingPriorityQueue {
 
@@ -47,7 +51,7 @@ public final class BookingPriorityQueue {
         heap = new StudentRequest[DEFAULT_CAPACITY];
     }
 
-    /** Copies {@code requests}, then builds the heap bottom-up in O(n) time. */
+    /** Copies requests into the heap array, then builds the heap bottom-up in O(n) time. */
     public BookingPriorityQueue(List<StudentRequest> requests) {
         Objects.requireNonNull(requests, "requests");
         heap = new StudentRequest[Math.max(DEFAULT_CAPACITY, requests.size())];
@@ -60,7 +64,10 @@ public final class BookingPriorityQueue {
         }
     }
 
-    /** Inserts a request and restores the heap property. */
+    /**
+     * Inserts a request at the next free position and restores the heap ordering
+     * by moving it upward as needed. The request must be non-null.
+     */
     public void offer(StudentRequest request) {
         Objects.requireNonNull(request, "request");
         if (size == heap.length) {
@@ -72,7 +79,9 @@ public final class BookingPriorityQueue {
     }
 
     /**
-     * Removes and returns the highest-priority request.
+     * Removes and returns the highest-priority request. The last element in the
+     * heap array is moved to the root and sifted down to restore the heap
+     * ordering.
      *
      * @throws NoSuchElementException if the queue is empty
      */
@@ -93,7 +102,7 @@ public final class BookingPriorityQueue {
     }
 
     /**
-     * Returns the highest-priority request without removing it.
+     * Returns the highest-priority request without removing it from the queue.
      *
      * @throws NoSuchElementException if the queue is empty
      */
@@ -104,7 +113,11 @@ public final class BookingPriorityQueue {
         return heap[0];
     }
 
-    /** Removes one equal request, if present, and restores the heap property. */
+    /**
+     * Removes one request equal to the supplied value, if such a request is
+     * present, and restores the heap ordering. Returns true when a match was
+     * removed and false otherwise. The argument must be non-null.
+     */
     public boolean remove(StudentRequest request) {
         Objects.requireNonNull(request, "request");
         for (int i = 0; i < size; i++) {
@@ -116,7 +129,11 @@ public final class BookingPriorityQueue {
         return false;
     }
 
-    /** Removes the first queued request for {@code studentId}, if present. */
+    /**
+     * Removes the first queued request that belongs to the given student
+     * identifier, if one is present. Returns true when a request was removed and
+     * false otherwise. The argument must be non-null.
+     */
     public boolean remove(String studentId) {
         Objects.requireNonNull(studentId, "studentId");
         for (int i = 0; i < size; i++) {
@@ -141,7 +158,12 @@ public final class BookingPriorityQueue {
         size = 0;
     }
 
-    /** Returns the queued requests in priority order without modifying the heap. */
+    /**
+     * Returns the queued requests in priority order without modifying the heap.
+     * The method copies the heap first and then repeatedly extracts the smallest
+     * element from the copy, so it takes O(n log n) time and leaves the original
+     * heap unchanged.
+     */
     public List<StudentRequest> snapshot() {
         List<StudentRequest> ordered = new ArrayList<>(size);
         StudentRequest[] copy = Arrays.copyOf(heap, size);
@@ -209,7 +231,10 @@ public final class BookingPriorityQueue {
         }
     }
 
-    /** Package-private check used by tests to assert the heap property. */
+    /**
+     * Verifies that every child ranks at or after its parent. This
+     * package-private check is used by tests to assert the heap property.
+     */
     boolean isHeapOrdered() {
         for (int i = 1; i < size; i++) {
             if (ORDER.compare(heap[i], heap[(i - 1) / 2]) < 0) {

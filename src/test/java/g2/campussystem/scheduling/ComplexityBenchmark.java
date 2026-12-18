@@ -14,17 +14,19 @@ import java.util.Map;
 import java.util.Random;
 
 /**
- * Empirical timings for docs/scheduling-analysis.md. This is NOT a unit test
- * (it has a main method and JUnit ignores it).
+ * Produces empirical timing measurements for the analysis in
+ * docs/scheduling-analysis.md. This class is not a unit test: it provides a
+ * main method and is ignored by JUnit.
  *
- * <p>Run it from NetBeans (right-click the file, Run File) or from a terminal after
- * {@code mvn test-compile}:
+ * <p>Run it from NetBeans by right-clicking the file and choosing Run File,
+ * or from a terminal after mvn test-compile:
  * <pre>
  *   java -cp target/classes:target/test-classes g2.campussystem.scheduling.ComplexityBenchmark
  * </pre>
- * It prints a Markdown table. Each figure is the median of several timed runs
- * after warm-up runs, in milliseconds. Paste the table, together with the
- * printed Java version and machine line, into docs/scheduling-analysis.md.
+ * The program prints a Markdown table in which each figure is the median of
+ * several timed runs after warm-up runs, expressed in milliseconds. The table,
+ * together with the printed Java version and machine details, is intended to
+ * be pasted into docs/scheduling-analysis.md.
  */
 public final class ComplexityBenchmark {
 
@@ -142,9 +144,9 @@ public final class ComplexityBenchmark {
         });
     }
 
-    // ------------------------------------------------------------------ harness
+    // Measurement harness
 
-    /** Builds the work for size n (setup is not timed), then times only the returned task. */
+    /** Builds the work for a given size so setup is excluded and only the returned task is timed. */
     private interface Case {
         Runnable prepare(int n);
     }
@@ -171,7 +173,7 @@ public final class ComplexityBenchmark {
         System.out.println(line);
     }
 
-    /** Median via simple insertion sort (7 samples); no library sort needed. */
+    /** Computes the median with a small insertion sort, avoiding a library sort for this helper. */
     private static double median(double[] samples) {
         double[] copy = samples.clone();
         for (int i = 1; i < copy.length; i++) {
@@ -190,7 +192,7 @@ public final class ComplexityBenchmark {
         return millis < 0.01 ? "<0.01" : String.format("%.2f", millis);
     }
 
-    // --------------------------------------------------------------------- data
+    // Data generation helpers
 
     private static List<Resource> resources(int n, Random random) {
         List<Resource> list = new ArrayList<>(n);
@@ -202,9 +204,11 @@ public final class ComplexityBenchmark {
     }
 
     /**
-     * Every vertex is reachable from v0 (each vertex gets an edge from a random
-     * earlier one, which keeps the depth small), plus n extra random edges, so
-     * E is about 2n and a traversal from v0 visits all n vertices.
+     * Generates a graph in which every vertex is reachable from v0: each new
+     * vertex receives an edge from a randomly chosen earlier vertex, which
+     * keeps the traversal depth small. Another n random edges are then added,
+     * so the edge count is about 2n and a traversal from v0 visits all n
+     * vertices.
      */
     private static CourseConflictGraph randomGraph(int n, Random random) {
         CourseConflictGraph graph = new CourseConflictGraph();
@@ -218,7 +222,7 @@ public final class ComplexityBenchmark {
         return graph;
     }
 
-    /** Edges only go from lower to higher index, so there is no cycle and the whole graph is scanned. */
+    /** Generates edges that point only from lower to higher indices, ensuring the graph is acyclic and the whole graph is scanned. */
     private static CourseConflictGraph acyclicGraph(int n, Random random) {
         CourseConflictGraph graph = new CourseConflictGraph();
         graph.addVertex("v0");
@@ -248,7 +252,7 @@ public final class ComplexityBenchmark {
             Map<String, TimeSlot> slotByCourse) {
     }
 
-    /** n one-hour courses placed at random start times so each overlaps about two others. */
+    /** Creates n one-hour courses at random start times so that each course overlaps roughly two others. */
     private static Scenario scenario(int n, Random random) {
         List<Course> courses = new ArrayList<>(n);
         List<Enrollment> enrollments = new ArrayList<>();

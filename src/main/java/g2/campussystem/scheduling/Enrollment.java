@@ -2,7 +2,10 @@ package g2.campussystem.scheduling;
 
 import g2.campussystem.shared.DomainChecks;
 
-/** A student's enrollment in a course. */
+/**
+ * Represents a student's enrollment in a course, identified by the student id
+ * and the course id.
+ */
 public record Enrollment(String studentId, String courseId) {
 
     public Enrollment {

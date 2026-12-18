@@ -6,8 +6,9 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Result of Dijkstra from one building: the distance to each reachable
- * building and the building before it on the route (its predecessor).
+ * Stores the result of Dijkstra's algorithm from one source building. It
+ * holds the distance to each reachable building and the predecessor that
+ * appears immediately before each building on its shortest route.
  *
  * @author Zahra Almosawi 202305120
  */
@@ -23,22 +24,22 @@ public final class DijkstraResult {
         this.predecessors = Collections.unmodifiableMap(new LinkedHashMap<>(predecessors));
     }
 
-    /** The starting building. */
+    /** Returns the starting building id. */
     public String getSourceId() {
         return sourceId;
     }
 
-    /** Distance in meters to each reachable building (read-only). */
+    /** Returns a read-only map from each reachable building id to its distance in metres. */
     public Map<String, Integer> getDistances() {
         return distances;
     }
 
-    /** The building before each one on its shortest route (read-only). */
+    /** Returns a read-only map from each building id to the id of the building preceding it on its shortest route. */
     public Map<String, String> getPredecessors() {
         return predecessors;
     }
 
-    /** True if the building can be reached. */
+    /** Returns true if the given building can be reached from the source. */
     public boolean isReachable(String buildingId) {
         return distances.containsKey(buildingId);
     }

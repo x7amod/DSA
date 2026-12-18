@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package g2.campussystem.resources;
 import g2.campussystem.shared.Resource;
 import java.util.ArrayList;
@@ -10,16 +6,14 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
+ * Stores resources in a custom hash table that resolves collisions by
+ * separate chaining. Keys are hashed to a bucket index, and each bucket holds
+ * a linked list of entries, so operations take O(1) time on average and O(n)
+ * in the worst case. When an insertion would make the load factor reach or
+ * exceed 0.75, the table doubles its bucket array and rehashes all entries, an
+ * operation that takes O(n) time.
  *
  * @author Zainab Almahdi 202302211
- */
-
-/**
- * Stores resources in a custom hash table using separate chaining.
- *
- * Average operation time is O(1); worst case is O(n).
- * Rehashing takes O(n) and occurs when an insertion would raise
- * the load factor reaches or exceeds 0.75.
  */
 public final class ResourceHashTable {
 
@@ -40,7 +34,12 @@ public final class ResourceHashTable {
         buckets = new Node[initialCapacity];
     }
 
-    /** Adds a resource or replaces the value for an existing key. */
+    /**
+     * Adds a resource under the given key, or replaces the value already stored
+     * for that key. The key must match the resource's id, and neither argument
+     * may be null. When inserting a new entry would reach or exceed the 0.75
+     * load factor threshold, the table rehashes before placing the entry.
+     */
     public void put(String key, Resource value) {
         Objects.requireNonNull(key, "key");
         Objects.requireNonNull(value, "value");
@@ -67,7 +66,10 @@ public final class ResourceHashTable {
         size++;
     }
 
-    /** Returns the value for a key, or Optional.empty() if it is missing. */
+    /**
+     * Returns the resource stored under the given key, or an empty Optional if
+     * the key is not present.
+     */
     public Optional<Resource> get(String key) {
         Objects.requireNonNull(key, "key");
 
@@ -82,7 +84,10 @@ public final class ResourceHashTable {
         return Optional.empty();
     }
 
-    /** Removes and returns a value, or Optional.empty() if the key is missing. */
+    /**
+     * Removes the entry for the given key and returns its resource, or an empty
+     * Optional if the key is not present.
+     */
     public Optional<Resource> remove(String key) {
         Objects.requireNonNull(key, "key");
 
@@ -131,7 +136,10 @@ public final class ResourceHashTable {
         return size == 0;
     }
 
-    /** Returns a snapshot of the keys currently in the table. */
+    /**
+     * Returns a snapshot list of the keys currently stored in the table, which
+     * is unaffected by later changes to the table.
+     */
     public List<String> keys() {
         List<String> result = new ArrayList<>(size);
 
@@ -170,7 +178,10 @@ public final class ResourceHashTable {
         }
     }
 
-    /** Polynomial rolling hash, reduced to the current bucket range. */
+    /**
+     * Computes a polynomial rolling hash of the key and reduces it to an index
+     * within the current bucket range.
+     */
     private static int bucketIndex(String key, int capacity) {
         long hash = 0;
 
@@ -181,7 +192,7 @@ public final class ResourceHashTable {
         return (int) hash;
     }
 
-    /** One entry in a bucket's linked chain. */
+    /** Represents one entry in a bucket's linked chain. */
     private static final class Node {
         private final String key;
         private Resource value;

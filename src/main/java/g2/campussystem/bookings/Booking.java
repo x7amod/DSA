@@ -5,7 +5,10 @@ import g2.campussystem.shared.Priority;
 import g2.campussystem.shared.TimeSlot;
 import java.util.Objects;
 
-/** A booking created from a {@link StudentRequest}; status changes as it is confirmed or cancelled. */
+/**
+ * Represents a booking created from a StudentRequest. Its status changes over
+ * time as the booking is confirmed or cancelled.
+ */
 public class Booking {
 
     private final String id;

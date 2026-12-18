@@ -4,14 +4,15 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * A route: building ids in travel order and the total distance in meters.
- * If there is no route, the path is empty and the distance is -1.
+ * Represents a route as a sequence of building ids in travel order together
+ * with the total distance in metres. When no route exists, the path is empty
+ * and the distance is -1.
  *
  * @author Zahra Almosawi 202305120
  */
 public final class Route {
 
-    /** Distance of an empty route. */
+    /** Distance value used for an empty route. */
     public static final int NO_ROUTE = -1;
 
     private static final Route EMPTY = new Route(List.of(), NO_ROUTE);
@@ -24,27 +25,27 @@ public final class Route {
         this.totalDistance = totalDistance;
     }
 
-    /** The route used when there is no route. */
+    /** Returns the shared route instance that represents the absence of a route. */
     public static Route empty() {
         return EMPTY;
     }
 
-    /** True if there is no route. */
+    /** Returns true if this route contains no buildings. */
     public boolean isEmpty() {
         return path.isEmpty();
     }
 
-    /** Building ids from start to end (read-only). */
+    /** Returns the building ids from start to end as a read-only list. */
     public List<String> getPath() {
         return path;
     }
 
-    /** Total distance in meters, or -1 if empty. */
+    /** Returns the total distance in metres, or -1 for an empty route. */
     public int getTotalDistance() {
         return totalDistance;
     }
 
-    /** Number of walkways walked, or 0 if empty. */
+    /** Returns the number of walkways traversed, or 0 if the route is empty. */
     public int getStopCount() {
         return isEmpty() ? 0 : path.size() - 1;
     }

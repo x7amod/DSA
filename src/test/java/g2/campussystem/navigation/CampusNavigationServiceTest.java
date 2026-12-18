@@ -14,7 +14,9 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests for {@link CampusNavigationService}, using the campus in {@link NavigationFixtures}.
+ * Tests the behavior of CampusNavigationService on the shared campus defined
+ * in NavigationFixtures. The cases exercise map management, route search,
+ * route descriptions, reachability and navigation history.
  *
  * @author Zahra Almosawi 202305120
  */
@@ -22,11 +24,12 @@ class CampusNavigationServiceTest {
 
     private static final String MISSING = "B-MARS";
 
-    // ---------- integration ----------
+    // Integration scenario
 
     @Test
     void fullJourneyThroughTheService() {
-        // Build the map through the service only.
+        // The map is assembled entirely through the service API rather than
+        // injected from a shared fixture.
         CampusNavigationService nav = new CampusNavigationService();
         for (Building building : TestFixtures.buildings()) {
             nav.addBuilding(building);
@@ -37,7 +40,7 @@ class CampusNavigationServiceTest {
         nav.addPath(LIBRARY, ENGINEERING, 400);
         nav.addPath(SCIENCE, ENGINEERING, 100);
 
-        // Route.
+        // Route lookup is checked for path, distance, stop count and description.
         Route route = nav.findRoute(STUDENT_CENTER, ENGINEERING);
         assertEquals(List.of(STUDENT_CENTER, LIBRARY, SCIENCE, ENGINEERING), route.getPath());
         assertEquals(370, route.getTotalDistance());
@@ -45,7 +48,8 @@ class CampusNavigationServiceTest {
         assertEquals("Student Center -> Library -> Science Block -> Engineering Hall (370 m)",
                 nav.describeRoute(route));
 
-        // Walk twice, then go back.
+        // Two visits populate the history, and one back step returns to the
+        // previous location.
         nav.walkTo(STUDENT_CENTER);
         nav.walkTo(ENGINEERING);
         assertEquals(ENGINEERING, nav.currentLocation());
@@ -56,13 +60,13 @@ class CampusNavigationServiceTest {
         assertEquals(List.of(STUDENT_CENTER), nav.history());
     }
 
-    // ---------- map ----------
+    // Map management
 
     @Test
     void mapChangesGoThroughToTheGraph() {
         CampusNavigationService nav = new CampusNavigationService(NavigationFixtures.campus());
 
-        nav.addPath(STUDENT_CENTER, ENGINEERING, 200);   // new shortcut
+        nav.addPath(STUDENT_CENTER, ENGINEERING, 200);   // A new direct walkway changes the shortest route.
         assertEquals(200, nav.findRoute(STUDENT_CENTER, ENGINEERING).getTotalDistance());
 
         nav.removeBuilding(LIBRARY);
@@ -82,7 +86,7 @@ class CampusNavigationServiceTest {
         assertThrows(NotFoundException.class, () -> nav.removeBuilding(MISSING));
     }
 
-    // ---------- findRoute ----------
+    // Route search
 
     @Test
     void findRouteGivesDistanceAndStopsInOrder() {
@@ -125,7 +129,7 @@ class CampusNavigationServiceTest {
         assertThrows(NotFoundException.class, () -> nav.findRoute(MISSING, LIBRARY));
     }
 
-    // ---------- describeRoute ----------
+    // Route descriptions
 
     @Test
     void describeRouteGivesTheExactText() {
@@ -146,7 +150,7 @@ class CampusNavigationServiceTest {
         assertEquals(nav.describeRoute(route), nav.describeRoute(route));
     }
 
-    // ---------- reachableBuildings ----------
+    // Reachable buildings
 
     @Test
     void reachableBuildingsAreInBfsOrderWithoutTheStart() {
@@ -158,7 +162,7 @@ class CampusNavigationServiceTest {
         assertThrows(NotFoundException.class, () -> nav.reachableBuildings(MISSING));
     }
 
-    // ---------- walkTo and goBack ----------
+    // Walking and history
 
     @Test
     void walkToRecordsEachVisitExactlyOnce() {
@@ -187,12 +191,12 @@ class CampusNavigationServiceTest {
     void goBackAtTheFirstLocationDoesNothing() {
         CampusNavigationService nav = new CampusNavigationService(NavigationFixtures.campus());
 
-        assertNull(nav.goBack());          // before any walk
+        assertNull(nav.goBack());          // No location has been recorded yet.
         assertNull(nav.currentLocation());
 
         nav.walkTo(LIBRARY);
         assertFalse(nav.canGoBack());
-        assertNull(nav.goBack());          // at the first building
+        assertNull(nav.goBack());          // The first recorded building has no predecessor to return to.
         assertEquals(LIBRARY, nav.currentLocation());
         assertEquals(List.of(LIBRARY), nav.history());
     }
@@ -243,7 +247,7 @@ class CampusNavigationServiceTest {
         assertEquals(List.of(LIBRARY), nav.history());
     }
 
-    // ---------- remaining methods ----------
+    // Remaining service behavior
 
     @Test
     void nullGraphIsRejected() {

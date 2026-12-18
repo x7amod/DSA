@@ -21,27 +21,33 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Facade for the bookings module. A request for a free room/slot is confirmed
- * immediately; a request for an occupied room/slot becomes {@code WAITING} and
- * joins that room/slot's FIFO waiting list and the priority queue of pending
- * requests.
+ * Serves as the facade for the bookings module. When a student requests a free
+ * room and slot, the booking is confirmed immediately. If the room and slot are
+ * already occupied, the request becomes WAITING and is added both to
+ * the FIFO (first-in, first-out) waiting list for that room and slot and to the
+ * priority queue of pending requests.
  *
- * <p>Cancelling a confirmed booking promotes the FIFO head of the matching
- * waiting list. {@link #processRequests()} instead pops the highest-priority
- * pending request and confirms it if its room/slot is free. Room availability
- * and popularity are updated through {@link ResourceService}; this service does
- * not keep a second copy of resource storage. Nothing is printed.</p>
+ * <p>Cancelling a confirmed booking promotes the first request from the matching
+ * waiting list. Calling processRequests() works differently: it removes the
+ * highest-priority pending request and confirms it if its room and slot are free.
+ * Room availability and popularity are updated through ResourceService, so this
+ * service does not maintain a second copy of resource data. The service produces
+ * no console output.</p>
  *
  * <h2>Complexity</h2>
  * <ul>
- *   <li>Lookups, student registration and slot occupancy checks: O(1) average (hash maps/sets).</li>
- *   <li>{@code requestBooking}: O(log n) when placed on the priority queue, O(1) average otherwise.</li>
- *   <li>{@code processRequests}: O(log n) to poll/re-offer plus O(w) to remove from one waiting list,
- *       where w is that room/slot's waiting-list length.</li>
- *   <li>{@code cancelBooking}: O(n) worst case for removing a waiting request from its queue
- *       and scanning query results; promotion itself is O(log n + w).</li>
- *   <li>{@code confirmedFor}, {@code waitingList}, {@code priorityOrder}, repository queries:
- *       O(n) to O(n log n).</li>
+ *   <li>Lookups, student registration and slot occupancy checks take O(1)
+ *       average time because they rely on hash maps and sets.</li>
+ *   <li>requestBooking takes O(log n) when the request enters the priority queue
+ *       and O(1) average time otherwise.</li>
+ *   <li>processRequests takes O(log n) to poll and re-offer a request, plus O(w)
+ *       to remove it from one waiting list, where w is the length of that
+ *       room and slot's waiting list.</li>
+ *   <li>cancelBooking takes O(n) in the worst case to remove a waiting request
+ *       from its queue and to scan query results; promotion itself takes
+ *       O(log n + w).</li>
+ *   <li>confirmedFor, waitingList, priorityOrder and repository queries take
+ *       between O(n) and O(n log n) time.</li>
  * </ul>
  */
 public final class BookingService implements BookingRepository {
@@ -83,9 +89,13 @@ public final class BookingService implements BookingRepository {
         this.resources = Objects.requireNonNull(resources, "resources");
     }
 
-    // ----------------------------------------------------------- registration
+    // Student registration
 
-    /** Registers a student who is allowed to make booking requests. */
+    /**
+     * Registers a student who is allowed to make booking requests. Blank
+     * identifiers are rejected with an IllegalArgumentException, and an
+     * identifier that is already registered raises a DuplicateIdException.
+     */
     public void addStudent(String studentId) {
         DomainChecks.requireText(studentId, "studentId");
         if (!students.add(studentId)) {
@@ -93,11 +103,14 @@ public final class BookingService implements BookingRepository {
         }
     }
 
-    // --------------------------------------------------------------- requests
+    // Booking request lifecycle
 
     /**
-     * Creates a booking request. The booking is confirmed immediately when the
-     * room/slot has no confirmed booking or waiting list; otherwise it waits.
+     * Creates a booking request for the given student, resource, time slot and
+     * priority. The booking is confirmed immediately when the room and slot have
+     * neither a confirmed booking nor a waiting list. Otherwise the booking is
+     * stored with the WAITING status and added to the waiting list and
+     * the priority queue.
      *
      * @throws NotFoundException         unknown student or resource
      * @throws InvalidOperationException this student already has an active request
@@ -139,9 +152,10 @@ public final class BookingService implements BookingRepository {
     }
 
     /**
-     * Pops the highest-priority pending request and confirms it when its
-     * room/slot is free. If the room/slot is still occupied the request goes
-     * back into the queue and state is unchanged.
+     * Removes the highest-priority pending request and confirms it when its room
+     * and slot are free. If the room and slot are still occupied, the request is
+     * placed back into the priority queue and the rest of the state remains
+     * unchanged.
      */
     public Optional<Booking> processRequests() {
         if (pending.isEmpty()) {
@@ -174,11 +188,13 @@ public final class BookingService implements BookingRepository {
     }
 
     /**
-     * Cancels a booking. Cancelling a confirmed booking promotes the head of the
-     * waiting list for the same room/slot, and returns the promoted booking.
-     * Cancelling a waiting booking removes it from the waiting list and queue.
+     * Cancels the booking with the given identifier. Cancelling a confirmed
+     * booking releases its hold on the slot and promotes the first request from
+     * the waiting list for the same room and slot, returning the promoted
+     * booking. Cancelling a waiting booking removes it from both the waiting list
+     * and the priority queue.
      *
-     * @return the promoted booking, or empty if none was waiting
+     * @return the promoted booking, or empty if no request was waiting
      * @throws NotFoundException         unknown booking id
      * @throws InvalidOperationException booking is already cancelled
      */
@@ -236,9 +252,13 @@ public final class BookingService implements BookingRepository {
         return Optional.of(promoted);
     }
 
-    // ---------------------------------------------------------------- queries
+    // Query operations
 
-    /** Confirmed bookings for a resource, ordered by slot start then booking id. */
+    /**
+     * Returns the confirmed bookings for a resource, ordered first by slot start
+     * time and then by booking identifier. The resource identifier is validated,
+     * and the result is produced with a stable merge sort in O(n log n) time.
+     */
     public List<Booking> confirmedFor(String resourceId) {
         requireResource(resourceId);
         List<Booking> result = new ArrayList<>();
@@ -252,7 +272,11 @@ public final class BookingService implements BookingRepository {
         return MergeSort.sortedCopy(result, BY_SLOT_THEN_ID);
     }
 
-    /** Snapshot of the FIFO waiting list for one room/slot. */
+    /**
+     * Returns a snapshot of the FIFO waiting list for one room and time slot. If
+     * no waiting list exists for that pair, an empty list is returned. The
+     * resource identifier must be valid and the time slot non-null.
+     */
     public List<StudentRequest> waitingList(String resourceId, TimeSlot timeSlot) {
         requireResource(resourceId);
         Objects.requireNonNull(timeSlot, "timeSlot");
@@ -260,19 +284,30 @@ public final class BookingService implements BookingRepository {
         return waiting == null ? List.of() : waiting.snapshot();
     }
 
-    /** Pending requests in priority order (highest priority first). */
+    /**
+     * Returns the pending requests in priority order, with the highest priority
+     * first, without modifying the queue.
+     */
     public List<StudentRequest> priorityOrder() {
         return pending.snapshot();
     }
 
-    /** @throws NotFoundException if the booking id is unknown */
+    /**
+     * Returns the current status of the booking with the given identifier.
+     *
+     * @throws NotFoundException if the booking id is unknown
+     */
     public BookingStatus bookingStatus(String bookingId) {
         return requireEntry(bookingId).booking().getStatus();
     }
 
-    // -------------------------------------------------------- BookingRepository
+    // BookingRepository storage operations
 
-    /** Low-level storage method; use {@link #requestBooking} for lifecycle rules. */
+    /**
+     * Stores a booking directly as a low-level repository operation. Booking
+     * lifecycle rules such as queue membership are not updated here, so normal
+     * creation should go through requestBooking.
+     */
     @Override
     public void save(Booking booking) {
         Objects.requireNonNull(booking, "booking");
@@ -281,7 +316,11 @@ public final class BookingService implements BookingRepository {
                 booking, existing == null ? null : existing.request()));
     }
 
-    /** Repository-level deletion; unlike cancellation it does not auto-promote. */
+    /**
+     * Deletes a booking at the repository level. Unlike cancelBooking, this
+     * operation does not promote a waiting request, so callers that need normal
+     * cancellation behaviour should use the service method instead.
+     */
     @Override
     public void remove(String id) {
         Entry entry = requireEntry(id);
@@ -345,7 +384,7 @@ public final class BookingService implements BookingRepository {
         return sortedBookings(matches);
     }
 
-    // --------------------------------------------------------------- helpers
+    // Internal helpers
 
     private void confirm(Booking booking) {
         SlotKey key = new SlotKey(booking.getResourceId(), booking.getTimeSlot());

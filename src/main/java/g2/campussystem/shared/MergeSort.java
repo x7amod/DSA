@@ -7,23 +7,26 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Generic top-down merge sort written for this project (no {@code Arrays.sort},
- * {@code Collections.sort}, {@code List.sort} or streams are used for sorting).
+ * Implements a generic top-down merge sort for this project. Sorting is
+ * performed explicitly here rather than through Arrays.sort,
+ * Collections.sort, List.sort or streams, which keeps the
+ * algorithm visible in the codebase.
  *
- * <p><b>Choice:</b> merge sort was chosen over quick sort because it is
- * <b>stable</b>: elements that compare equal keep their original relative order,
- * so resource listings stay predictable (e.g. two rooms with the same capacity
- * are never shuffled).
+ * <p>Merge sort was chosen over quick sort because it is stable: elements that
+ * compare equal retain their original relative order. This property keeps
+ * resource listings predictable, for example two rooms with the same capacity
+ * will not exchange places between sorts. Merge sort also avoids the O(n^2)
+ * worst case associated with quick sort.
  *
- * <p><b>Complexity</b> (n = number of elements):
+ * <p><b>Complexity</b> (where n is the number of elements):
  * <ul>
- *   <li>Time: O(n log n) in the best, average <em>and worst</em> case. Unlike
- *       quick sort there is no O(n^2) worst case.</li>
+ *   <li>Time: O(n log n) in the best, average and worst case.</li>
  *   <li>Space: O(n) for the scratch buffer.</li>
- *   <li>Recursion depth: ceil(log2 n), so deep inputs cannot overflow the stack.</li>
- *   <li>Comparisons: at most n * ceil(log2 n); an already sorted input needs only
- *       about n comparisons because each merge is skipped when the two halves are
- *       already in order.</li>
+ *   <li>Recursion depth: ceil(log2 n), which keeps stack usage shallow even
+ *       for large inputs.</li>
+ *   <li>Comparisons: at most n * ceil(log2 n); an already sorted input needs
+ *       only about n comparisons because each merge is skipped when the two
+ *       halves are already in order.</li>
  * </ul>
  */
 public final class MergeSort {
@@ -32,8 +35,9 @@ public final class MergeSort {
     }
 
     /**
-     * Sorts {@code data} in place, in ascending order according to
-     * {@code comparator}. The sort is stable.
+     * Sorts data in place in ascending order according to the supplied
+     * comparator. The sort is stable, so elements that compare equal
+     * keep their relative order. Both arguments must be non-null.
      */
     public static <T> void sort(T[] data, Comparator<? super T> comparator) {
         Objects.requireNonNull(data, "data");
@@ -46,8 +50,9 @@ public final class MergeSort {
     }
 
     /**
-     * Returns a new sorted list; {@code input} is never modified. The sort is
-     * stable. O(n log n) time, O(n) extra space.
+     * Returns a new list containing the elements of input in sorted
+     * order; input itself is never modified. The sort is stable and takes
+     * O(n log n) time with O(n) extra space. Both arguments must be non-null.
      */
     public static <T> List<T> sortedCopy(List<T> input, Comparator<? super T> comparator) {
         Objects.requireNonNull(input, "input");
@@ -59,7 +64,11 @@ public final class MergeSort {
         return new ArrayList<>(Arrays.asList(array));
     }
 
-    /** Sorts data[low, high) using buffer as scratch space. */
+    /**
+     * Recursively sorts the subrange from low (inclusive) to
+     * high (exclusive), using buffer as temporary storage during
+     * merges.
+     */
     private static <T> void sort(T[] data, T[] buffer, int low, int high,
             Comparator<? super T> comparator) {
         if (high - low < 2) {
@@ -70,7 +79,8 @@ public final class MergeSort {
         sort(data, buffer, low, middle, comparator);
         sort(data, buffer, middle, high, comparator);
 
-        // Both halves are sorted; skip the merge if they are already in order.
+        // Both halves are sorted, so the merge can be skipped when their
+        // boundary elements are already in order.
         if (comparator.compare(data[middle - 1], data[middle]) <= 0) {
             return;
         }
@@ -86,8 +96,9 @@ public final class MergeSort {
         int out = low;
 
         while (left < middle && right < high) {
-            // Take from the right only when strictly smaller: this keeps equal
-            // elements in their original order (stability).
+            // Copy from the right half only when its element is strictly
+            // smaller; equal elements come from the left first, which keeps
+            // the sort stable.
             if (comparator.compare(buffer[right], buffer[left]) < 0) {
                 data[out++] = buffer[right++];
             } else {
@@ -98,6 +109,7 @@ public final class MergeSort {
         while (left < middle) {
             data[out++] = buffer[left++];
         }
-        // Any remaining right-hand elements are already in their final place.
+        // Any right-hand elements still remaining are already in their final
+        // positions because the data was copied in order.
     }
 }

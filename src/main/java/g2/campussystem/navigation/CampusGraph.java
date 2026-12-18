@@ -10,12 +10,14 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * The campus map as a graph.
- * Buildings are the vertices. Walkways are the edges, with a distance in meters.
- * Walkways go both ways.
+ * Represents the campus map as a graph. Buildings form the vertices of the
+ * graph, while walkways form the edges, each carrying a distance in metres.
+ * Every walkway is undirected, so it can be travelled in both directions.
  *
- * Each building keeps a map of its neighbours (adjacency list), so a walkway
- * can be found, added or updated in O(1) and is never added twice.
+ * Each building stores a map of its neighbours, an arrangement known as an
+ * adjacency list. This structure allows a walkway to be found, added, or
+ * updated in O(1) time and prevents duplicate entries between the same pair
+ * of buildings.
  *
  * Complexity (V = buildings, E = walkways, deg = walkways at one building):
  *   add building:    O(1)
@@ -32,9 +34,10 @@ public final class CampusGraph {
     private int pathCount;
 
     /**
-     * Adds a building as a new vertex with no walkways. O(1).
+     * Adds a building to the graph as a new, isolated vertex with no walkways.
+     * The operation takes O(1) time.
      *
-     * @throws NullPointerException if {@code building} is null
+     * @throws NullPointerException if building is null
      * @throws DuplicateIdException if a building with the same id is already in the graph
      */
     public void addBuilding(Building building) {
@@ -48,8 +51,9 @@ public final class CampusGraph {
     }
 
     /**
-     * Removes a building and every walkway that touches it. O(deg), which is
-     * within the O(V + E) bound.
+     * Removes a building together with every walkway incident to it. The cost
+     * is O(deg) for that building's degree, which falls within the O(V + E)
+     * bound.
      *
      * @throws NotFoundException if the building is not in the graph
      */
@@ -64,13 +68,13 @@ public final class CampusGraph {
     }
 
     /**
-     * Adds a two-way walkway between two buildings. If the walkway already
-     * exists, its weight is updated once in each direction; no duplicate edge
-     * is added. O(1).
+     * Adds an undirected walkway between two buildings. If the walkway already
+     * exists, its weight is updated in both directions without creating
+     * duplicate edge objects. The operation takes O(1) time.
      *
-     * @param weight walking distance in metres, must be &gt; 0
+     * @param weight walking distance in metres; it must be &gt; 0
      * @throws NotFoundException if either building is not in the graph
-     * @throws IllegalArgumentException if both ids are the same (a self-loop) or {@code weight} &lt;= 0
+     * @throws IllegalArgumentException if both ids are the same (a self-loop) or weight &lt;= 0
      */
     public void addPath(String fromId, String toId, int weight) {
         requireBuilding(fromId);
@@ -79,7 +83,7 @@ public final class CampusGraph {
             throw new IllegalArgumentException(
                     "a path must join two different buildings, got a self-loop on " + fromId);
         }
-        // Both edges are created before the graph changes, so a bad weight leaves it untouched.
+        // Construct both edges before mutating the graph so an invalid weight leaves it unchanged.
         Edge forward = new Edge(toId, weight);
         Edge backward = new Edge(fromId, weight);
 
@@ -91,9 +95,10 @@ public final class CampusGraph {
     }
 
     /**
-     * Removes the walkway between two buildings in both directions. O(1).
+     * Removes the walkway between two buildings in both directions. The
+     * operation takes O(1) time.
      *
-     * @return true if a walkway was removed, false if there was none
+     * @return true if a walkway was removed, or false if none existed
      * @throws NotFoundException if either building is not in the graph
      */
     public boolean removePath(String fromId, String toId) {
@@ -108,9 +113,10 @@ public final class CampusGraph {
     }
 
     /**
-     * Whether a building with this id is in the graph. O(1).
+     * Returns true if the graph contains a building with the given id. The
+     * check takes O(1) time.
      *
-     * @throws NullPointerException if {@code id} is null
+     * @throws NullPointerException if id is null
      */
     public boolean hasBuilding(String id) {
         Objects.requireNonNull(id, "id");
@@ -118,7 +124,7 @@ public final class CampusGraph {
     }
 
     /**
-     * Looks up a building by id. O(1).
+     * Retrieves a building by its id in O(1) time.
      *
      * @throws NotFoundException if the building is not in the graph
      */
@@ -128,7 +134,8 @@ public final class CampusGraph {
     }
 
     /**
-     * Whether a walkway joins the two buildings. O(1).
+     * Returns true if a walkway directly joins the two buildings. The check
+     * takes O(1) time.
      *
      * @throws NotFoundException if either building is not in the graph
      */
@@ -139,8 +146,9 @@ public final class CampusGraph {
     }
 
     /**
-     * The walkways leaving a building, in the order they were added. The list
-     * is a defensive copy: changing it does not change the graph. O(deg).
+     * Returns the walkways leaving a building in the order in which they were
+     * added. The returned list is a defensive copy, so modifying it does not
+     * change the graph. The cost is O(deg).
      *
      * @throws NotFoundException if the building is not in the graph
      */
@@ -150,9 +158,10 @@ public final class CampusGraph {
     }
 
     /**
-     * The distance in metres of the walkway joining two buildings. O(1).
+     * Returns the distance in metres of the walkway joining two buildings. The
+     * lookup takes O(1) time.
      *
-     * @throws NotFoundException if either building is not in the graph, or no walkway joins them
+     * @throws NotFoundException if either building is not in the graph, or if no walkway joins them
      */
     public int weightBetween(String fromId, String toId) {
         requireBuilding(fromId);
@@ -164,17 +173,23 @@ public final class CampusGraph {
         return edge.getWeight();
     }
 
-    /** Building ids in the order they were added, as a copy. O(V). */
+    /**
+     * Returns the building ids in the order in which they were added. The
+     * result is a copy, and the cost is O(V).
+     */
     public List<String> buildingIds() {
         return new ArrayList<>(buildings.keySet());
     }
 
-    /** Number of buildings (vertices). O(1). */
+    /** Returns the number of buildings (vertices) in the graph in O(1) time. */
     public int buildingCount() {
         return buildings.size();
     }
 
-    /** Number of two-way walkways; each counts once, not once per direction. O(1). */
+    /**
+     * Returns the number of undirected walkways; each walkway is counted once
+     * rather than once per direction. The operation takes O(1) time.
+     */
     public int pathCount() {
         return pathCount;
     }

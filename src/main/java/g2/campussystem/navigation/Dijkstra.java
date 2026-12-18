@@ -10,14 +10,15 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Dijkstra's shortest path on the campus graph.
- * Each round picks the closest unvisited building with a linear scan,
- * then updates its neighbours' distances. Distances must be positive.
+ * Implements Dijkstra's shortest-path algorithm on the campus graph. In each
+ * round, the algorithm selects the closest unvisited building using a linear
+ * scan and then relaxes the distances of its neighbours. Edge weights must be
+ * positive for the algorithm to remain valid.
  *
- * Ties: the building added first wins, so results are always the same.
- * The graph is never changed.
+ * Ties are resolved in favour of the building that was added first, so the
+ * computed result is deterministic. The graph itself is never modified.
  *
- * Complexity: O(V^2) time, O(V) space.
+ * The running time is O(V^2) for V buildings, and the space used is O(V).
  *
  * @author Zahra Almosawi 202305120
  */
@@ -29,15 +30,17 @@ public final class Dijkstra {
     }
 
     /**
-     * Shortest distance and predecessor for every building reachable from the source.
+     * Computes the shortest distance from the source to every reachable
+     * building together with each building's predecessor on that shortest
+     * path.
      *
      * @throws g2.campussystem.shared.NotFoundException if the source is unknown
      */
     public static DijkstraResult dijkstra(CampusGraph graph, String sourceId) {
         Objects.requireNonNull(graph, "graph");
-        graph.getBuilding(sourceId);   // throws if unknown
+        graph.getBuilding(sourceId);   // throws when the building is unknown
 
-        // Give each building an array index.
+        // Assign each building a dense array index.
         List<String> ids = graph.buildingIds();
         int n = ids.size();
         Map<String, Integer> indexOf = new HashMap<>();
@@ -53,7 +56,7 @@ public final class Dijkstra {
         dist[indexOf.get(sourceId)] = 0;
 
         for (int round = 0; round < n; round++) {
-            // Find the closest unvisited building (on a tie, the lower index wins).
+            // Select the closest unvisited building; ties go to the lower index.
             int current = -1;
             for (int i = 0; i < n; i++) {
                 if (!visited[i] && dist[i] != INFINITY && (current == -1 || dist[i] < dist[current])) {
@@ -61,7 +64,7 @@ public final class Dijkstra {
                 }
             }
             if (current == -1) {
-                break;   // the rest are unreachable
+                break;   // remaining buildings are unreachable
             }
             visited[current] = true;
 
@@ -71,7 +74,7 @@ public final class Dijkstra {
                     continue;
                 }
                 int candidate = dist[current] + edge.getWeight();
-                if (candidate < dist[next]) {   // "<" keeps the first route on a tie
+                if (candidate < dist[next]) {   // strict comparison keeps the first route on a tie
                     dist[next] = candidate;
                     prev[next] = current;
                 }
@@ -92,19 +95,20 @@ public final class Dijkstra {
     }
 
     /**
-     * Shortest route between two buildings, or an empty route if unreachable.
+     * Returns the shortest route between two buildings, or an empty route if
+     * the destination is unreachable.
      *
      * @throws g2.campussystem.shared.NotFoundException if a building is unknown
      */
     public static Route shortestPath(CampusGraph graph, String fromId, String toId) {
         Objects.requireNonNull(graph, "graph");
-        graph.getBuilding(toId);   // throws if unknown
+        graph.getBuilding(toId);   // throws when the building is unknown
         DijkstraResult result = dijkstra(graph, fromId);
         if (!result.isReachable(toId)) {
             return Route.empty();
         }
 
-        // Follow the predecessors back from the destination, then reverse.
+        // Trace predecessors from the destination to the source, then reverse the path.
         List<String> path = new ArrayList<>();
         for (String at = toId; at != null; at = result.getPredecessors().get(at)) {
             path.add(at);
@@ -114,9 +118,10 @@ public final class Dijkstra {
     }
 
     /**
-     * Shortest distance in meters, or -1 if unreachable.
+     * Returns the shortest distance in metres between two buildings, or -1 if
+     * the destination is unreachable.
      *
-     * @throws g2.campussystem.shared.NotFoundException if a building is unknown
+     * @throws g2.campussystem.shared.NotFoundException if the building is unknown
      */
     public static int distanceTo(CampusGraph graph, String fromId, String toId) {
         return shortestPath(graph, fromId, toId).getTotalDistance();

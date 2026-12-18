@@ -6,13 +6,14 @@ import java.util.NoSuchElementException;
 import java.util.Objects;
 
 /**
- * Generic FIFO queue stored in a circular array that doubles when full.
+ * Implements a generic FIFO (first-in, first-out) queue using a circular array
+ * that doubles in capacity when it becomes full. The head index advances around
+ * the array, which avoids shifting elements on each removal.
  *
- * <p>{@code enqueue}, {@code dequeue} and {@code peek} take O(1) amortised time;
- * {@code contains} and {@code remove} scan the queue in O(n) time. Space is
- * O(n).</p>
+ * <p>Enqueue, dequeue and peek take O(1) amortised time; contains and remove
+ * scan the queue in O(n) time. Space usage is O(n).</p>
  *
- * @param <T> element type
+ * @param <T> the type of element stored in the queue
  */
 public final class CircularQueue<T> {
 
@@ -33,7 +34,10 @@ public final class CircularQueue<T> {
         elements = new Object[initialCapacity];
     }
 
-    /** Adds an element at the tail, growing the array when it is full. */
+    /**
+     * Adds an element at the tail of the queue, doubling the array capacity when
+     * the array is full. The element must be non-null.
+     */
     public void enqueue(T element) {
         Objects.requireNonNull(element, "element");
         if (size == elements.length) {
@@ -44,7 +48,8 @@ public final class CircularQueue<T> {
     }
 
     /**
-     * Removes and returns the head element.
+     * Removes and returns the element at the head of the queue. The slot is
+     * cleared so the queue does not retain a reference to the removed element.
      *
      * @throws NoSuchElementException if the queue is empty
      */
@@ -61,7 +66,7 @@ public final class CircularQueue<T> {
     }
 
     /**
-     * Returns the head element without removing it.
+     * Returns the element at the head of the queue without removing it.
      *
      * @throws NoSuchElementException if the queue is empty
      */
@@ -89,7 +94,11 @@ public final class CircularQueue<T> {
         size = 0;
     }
 
-    /** Checks equality in FIFO order without changing the queue. */
+    /**
+     * Reports whether an element equal to the given value appears in the queue,
+     * comparing elements in FIFO order without modifying the queue. A null
+     * argument always returns false.
+     */
     public boolean contains(T element) {
         if (element == null) {
             return false;
@@ -102,7 +111,12 @@ public final class CircularQueue<T> {
         return false;
     }
 
-    /** Removes the first equal element encountered from head to tail. */
+    /**
+     * Removes the first element equal to the given value, searching from head to
+     * tail and shifting later elements forward to close the gap. Returns true
+     * when an element was removed and false otherwise; a null argument returns
+     * false.
+     */
     public boolean remove(T element) {
         if (element == null) {
             return false;
@@ -122,7 +136,10 @@ public final class CircularQueue<T> {
         return false;
     }
 
-    /** Returns a new list with the elements in FIFO order. */
+    /**
+     * Returns a newly allocated list containing the elements in FIFO order.
+     * Later changes to the queue do not affect the returned list.
+     */
     @SuppressWarnings("unchecked")
     public List<T> snapshot() {
         List<T> result = new ArrayList<>(size);

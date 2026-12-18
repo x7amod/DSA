@@ -74,7 +74,7 @@ class CircularQueueTest {
             assertEquals(i, queue.dequeue());
         }
 
-        // Wrap first, then grow while unread elements sit across the wrap point.
+        // The queue wraps before it grows, so unread elements span the wrap point during expansion.
         queue.enqueue(10);
         queue.enqueue(11);
         assertEquals(10, queue.dequeue());
@@ -96,12 +96,12 @@ class CircularQueueTest {
         assertFalse(queue.contains("Z"));
         assertFalse(queue.contains(null));
 
-        assertTrue(queue.remove("A")); // head
+        assertTrue(queue.remove("A")); // Remove the head element.
         assertEquals(List.of("B", "C", "D"), queue.snapshot());
-        assertTrue(queue.remove("D")); // tail
+        assertTrue(queue.remove("D")); // Remove the tail element.
         assertEquals(List.of("B", "C"), queue.snapshot());
         queue.enqueue("B");
-        assertTrue(queue.remove("B")); // first duplicate only, middle after wrap
+        assertTrue(queue.remove("B")); // After wrapping, remove only the first duplicate in the middle.
         assertEquals(List.of("C", "B"), queue.snapshot());
         assertTrue(queue.remove("B"));
         assertEquals(List.of("C"), queue.snapshot());

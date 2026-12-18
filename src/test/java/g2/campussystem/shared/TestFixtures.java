@@ -5,9 +5,10 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * The one campus dataset shared by every module's tests: four buildings, four
- * resources, three courses and four slots (TS-2 partly overlaps TS-1).
- * Lists are immutable views; the entries are the same instances on every call.
+ * Defines the single campus dataset shared across module tests, consisting of four buildings,
+ * four resources, three courses and four time slots, with TS-2 partly overlapping TS-1.
+ * Each accessor returns an immutable list view over the same stored instances, which keeps
+ * expectations consistent across test classes without recreating fixture objects on every call.
  */
 public final class TestFixtures {
 

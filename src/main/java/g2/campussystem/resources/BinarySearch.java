@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package g2.campussystem.resources;
 
 import g2.campussystem.shared.Resource;
@@ -11,15 +7,14 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
+ * Provides binary search operations over resources that are already sorted.
+ * Each search requires the input list to be ordered according to the
+ * comparator being used, because the algorithm discards half of the remaining
+ * range at every step. A single search therefore takes O(log n) time, where n
+ * is the list size; when sorting is required first, the total time becomes
+ * O(n log n).
  *
- * @author Zainab Almahdi 202302211 
- */
-/**
- * Binary search operations over sorted resources.
- *
- * The input list must be sorted according to the comparator being used.
- * Each search takes O(log n) time, where n is the list size.
- * If sorting is required first, the total time is O(n log n).
+ * @author Zainab Almahdi 202302211
  */
 public final class BinarySearch {
 
@@ -27,8 +22,11 @@ public final class BinarySearch {
     }
 
     /**
-     * Returns the first index whose resource compares equal to key.
-     * If there is no match, returns -(insertionPoint) - 1.
+     * Returns the index of the first resource that compares equal to the given
+     * key. After a match the search continues in the left half, so when
+     * duplicates exist the earliest index is returned. If no resource matches,
+     * the method returns -(insertionPoint) - 1, where insertionPoint is the
+     * index at which the key would be inserted to keep the list sorted.
      */
     public static int indexOf(
             List<Resource> sortedResources,
@@ -64,8 +62,10 @@ public final class BinarySearch {
     }
 
     /**
-     * Returns the first resource with capacity at least {@code minimumCapacity}.
-     * The list must be sorted by capacity in ascending order.
+     * Returns the first resource whose capacity is at least the given minimum.
+     * The list must be sorted by capacity in ascending order. The method
+     * performs a lower-bound binary search, so it takes O(log n) time, and
+     * returns an empty Optional when no resource meets the threshold.
      */
     public static Optional<Resource> firstCapacityAtLeast(
             List<Resource> sortedByCapacity, int minimumCapacity) {

@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package g2.campussystem.resources;
 
 import g2.campussystem.shared.Resource;
@@ -10,34 +6,35 @@ import java.util.List;
 import java.util.Objects;
 
 /**
+ * A node-based binary search tree that indexes resources by category name.
+ * Categories follow case-sensitive alphabetical order, and inserting a
+ * resource into an existing category appends it to that category's resource
+ * list rather than creating a new node. Insertion, search, and deletion take
+ * O(log n) time on average and O(n) in the worst case, where n is the number
+ * of distinct categories; sorted insertions can skew the tree and trigger that
+ * worst case.
  *
  * @author Zainab Almahdi 202302211
  */
-
-/**
- * A node-based binary search tree indexed by category name.
- *
- * Categories use case-sensitive alphabetical order. Inserting a resource
- * into an existing category appends it to that category's resource list.
- *
- * Insert, search and delete are O(log n) on average and O(n) in the worst
- * case. Sorted insertions can skew the tree and cause the worst case.
- * Here, n is the number of distinct categories.
- */
-
 public final class ResourceBST {
 
     private Node root;
     private int size;
 
-    /** Adds a resource to its category, creating the category if needed. */
+    /**
+     * Adds a resource to the given category, creating the category node if it
+     * does not already exist. The category must be non-null and not blank.
+     */
     public void insert(String category, Resource resource) {
         requireCategory(category);
         Objects.requireNonNull(resource, "resource");
         root = insert(root, category, resource);
     }
 
-    /** Returns a copy of the resources in the category, or an empty list. */
+    /**
+     * Returns a copy of the resources stored in the given category, or an empty
+     * list if the category is absent.
+     */
     public List<Resource> search(String category) {
         requireCategory(category);
         Node node = findNode(category);
@@ -47,7 +44,10 @@ public final class ResourceBST {
         return new ArrayList<>(node.resources);
     }
 
-    /** Removes the category and its resources; returns false if it was absent. */
+    /**
+     * Removes a category together with all of its resources. Returns true if
+     * the category existed and was removed, or false if it was absent.
+     */
     public boolean delete(String category) {
         requireCategory(category);
         boolean[] deleted = {false};
@@ -63,24 +63,34 @@ public final class ResourceBST {
         return findNode(category) != null;
     }
 
-    /** Returns category names in alphabetical order. */
+    /**
+     * Returns the category names in alphabetical order, produced by an
+     * in-order traversal of the tree.
+     */
     public List<String> inOrder() {
         List<String> categories = new ArrayList<>(size);
         collectInOrder(root, categories);
         return categories;
     }
 
-    /** Returns the number of distinct categories in the tree. */
+    /** Returns the number of distinct categories currently stored in the tree. */
     public int size() {
         return size;
     }
 
-    /** Returns the tree height in nodes: empty tree is 0 and a leaf is 1. */
+    /**
+     * Returns the height of the tree measured in nodes, so an empty tree has
+     * height 0 and a single leaf has height 1.
+     */
     public int height() {
         return height(root);
     }
 
-    /** Returns category names from {@code from} to {@code to}, inclusive. */
+    /**
+     * Returns the category names that fall between from and to in alphabetical
+     * order, including both endpoints. If from sorts after to, the range is
+     * empty and an empty list is returned.
+     */
     public List<String> rangeQuery(String from, String to) {
         requireCategory(from);
         requireCategory(to);

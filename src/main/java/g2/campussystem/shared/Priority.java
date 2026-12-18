@@ -1,6 +1,10 @@
 package g2.campussystem.shared;
 
-/** Request priority; declared highest first so enum order matches serving order. */
+/**
+ * Defines the priority levels for booking requests. Constants are declared from
+ * highest to lowest, so the enum ordinal order matches the order in which
+ * requests are served.
+ */
 public enum Priority {
     HIGH,
     NORMAL,

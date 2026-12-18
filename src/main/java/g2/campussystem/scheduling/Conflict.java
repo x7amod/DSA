@@ -4,12 +4,14 @@ import g2.campussystem.shared.DomainChecks;
 import java.util.Objects;
 
 /**
- * One reason why two courses clash. The pair is stored in id order
- * ({@code courseA} sorts before {@code courseB}) regardless of the order the
- * arguments were given in, so equal conflicts compare equal.
+ * Represents one reason why two courses clash. The pair of course ids is
+ * stored in id order, with courseA sorting before courseB, regardless of the
+ * order in which the arguments were supplied; as a result, equal conflicts
+ * compare equal.
  *
- * @param detail human-readable evidence: the overlapping slot ids, the shared
- *               student ids (sorted) or the shared room id
+ * @param detail human-readable evidence for the conflict, such as the
+ *               overlapping slot ids, the sorted shared student ids, or the
+ *               shared room id
  */
 public record Conflict(String courseA, String courseB, ConflictReason reason, String detail) {
 
@@ -30,7 +32,7 @@ public record Conflict(String courseA, String courseB, ConflictReason reason, St
         }
     }
 
-    /** True if {@code courseId} is one of the two courses. */
+    /** Returns true if the given course id is one of the two conflicting courses. */
     public boolean involves(String courseId) {
         return courseA.equals(courseId) || courseB.equals(courseId);
     }

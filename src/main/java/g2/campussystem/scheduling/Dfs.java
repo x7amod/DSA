@@ -9,33 +9,34 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Depth-first search over a {@link CourseConflictGraph}, written by hand
- * (no library graph helpers).
+ * Implements depth-first search over a CourseConflictGraph by hand, without
+ * library graph helpers.
  *
  * <p>All methods take O(V + E) time and O(V) space, where V and E are the
- * numbers of vertices and edges reachable in the traversal (the whole graph for
- * {@link #components}, {@link #hasCycle} and {@link #findCycle}).
+ * numbers of vertices and edges reachable in the traversal; for components,
+ * hasCycle, and findCycle these cover the whole graph.
  *
- * <p><b>Recursive vs iterative:</b> {@link #recursive} is the textbook version
- * but uses one Java stack frame per level of depth, so a very long chain (tens
- * of thousands of vertices, depending on the JVM stack size) can throw
- * {@link StackOverflowError}. {@link #iterative} keeps its own explicit stack on
- * the heap and has no such limit. Both visit neighbours in adjacency order, so
- * for the same graph and start vertex they return the <em>same pre-order</em>.
- * Every other method here is iterative.
+ * <p><b>Recursive vs iterative:</b> recursive is the textbook version but uses
+ * one Java stack frame per level of depth, so a very long chain, on the order
+ * of tens of thousands of vertices depending on the JVM stack size, can throw
+ * StackOverflowError. iterative keeps its own explicit stack on the heap and
+ * has no such limit. Both visit neighbours in adjacency order, so for the same
+ * graph and start vertex they produce the same pre-order traversal. Every
+ * other method in this class is iterative.
  */
 public final class Dfs {
 
     private Dfs() {
     }
 
-    // ---------------------------------------------------------------- traversal
+    // Traversal orders
 
     /**
-     * Pre-order DFS from {@code start}, implemented with recursion.
+     * Produces a pre-order depth-first traversal from the start vertex using
+     * recursion.
      *
-     * @throws NotFoundException if {@code start} is not a vertex
-     * @throws StackOverflowError for extremely deep graphs; use {@link #iterative}
+     * @throws NotFoundException    if start is not a vertex
+     * @throws StackOverflowError   for extremely deep graphs; use iterative instead
      */
     public static List<String> recursive(CourseConflictGraph graph, String start) {
         requireVertex(graph, start);
@@ -56,11 +57,12 @@ public final class Dfs {
     }
 
     /**
-     * Pre-order DFS from {@code start} using an explicit stack of
-     * (vertex, next-neighbour-index) frames. Same visiting order as
-     * {@link #recursive}, but safe for arbitrarily deep graphs.
+     * Produces a pre-order depth-first traversal from the start vertex using
+     * an explicit stack of (vertex, next-neighbour-index) frames. The visiting
+     * order matches recursive, but the iterative form is safe for arbitrarily
+     * deep graphs.
      *
-     * @throws NotFoundException if {@code start} is not a vertex
+     * @throws NotFoundException if start is not a vertex
      */
     public static List<String> iterative(CourseConflictGraph graph, String start) {
         requireVertex(graph, start);
@@ -70,14 +72,15 @@ public final class Dfs {
         return order;
     }
 
-    // --------------------------------------------------------------- components
+    // Connected components
 
     /**
-     * Connected components, treating every edge as undirected (so it is correct
-     * for any graph; conflict graphs are already symmetric). Components are
-     * listed by the first vertex (in insertion order) that starts them, and each
-     * component lists its vertices in DFS pre-order. An empty graph gives an
-     * empty list; an isolated vertex is a component of size one.
+     * Returns the connected components of the graph, treating every edge as
+     * undirected so the method is correct for any graph; conflict graphs are
+     * already symmetric. Components are listed in order of the first vertex, in
+     * insertion order, that starts them, and each component lists its vertices
+     * in DFS pre-order. An empty graph yields an empty list, and an isolated
+     * vertex forms a component of size one.
      */
     public static List<List<String>> components(CourseConflictGraph graph) {
         requireGraph(graph);
@@ -103,25 +106,29 @@ public final class Dfs {
         return components;
     }
 
-    // ----------------------------------------------------------------- cycles
+    // Cycle detection
 
-    /** True if the directed graph contains a cycle (a self-loop counts). */
+    /**
+     * Returns true if the directed graph contains a cycle, counting a self-loop
+     * as a cycle.
+     */
     public static boolean hasCycle(CourseConflictGraph graph) {
         return !findCycle(graph).isEmpty();
     }
 
     /**
-     * Finds a directed cycle using three-colour DFS (white = unvisited, grey =
-     * on the current path, black = finished). An edge to a grey vertex closes a
-     * cycle.
+     * Finds a directed cycle using three-colour depth-first search, where white
+     * marks unvisited vertices, grey marks vertices on the current path, and
+     * black marks finished vertices. An edge to a grey vertex closes a cycle.
      *
-     * <p>Note: because a conflict edge is stored in both directions, every
-     * conflict is a 2-cycle here. Use {@link #components} to group conflicting
-     * courses; use this method for genuinely directed relations.
+     * <p>Because a conflict edge is stored in both directions, every conflict
+     * appears as a 2-cycle in this representation. Use components to group
+     * conflicting courses, and reserve this method for genuinely directed
+     * relations.
      *
      * @return the cycle with the first vertex repeated at the end, for example
-     *         {@code [a, b, c, a]} (a self-loop is {@code [a, a]}); an empty list
-     *         if the graph is acyclic
+     *         [a, b, c, a], where a self-loop is [a, a]; an empty list if the
+     *         graph is acyclic
      */
     public static List<String> findCycle(CourseConflictGraph graph) {
         requireGraph(graph);
@@ -172,11 +179,12 @@ public final class Dfs {
         return cycle;
     }
 
-    // --------------------------------------------------------------- reachability
+    // Reachability checks
 
     /**
-     * True if {@code to} can be reached from {@code from} by following edges.
-     * A vertex always reaches itself (a path of length zero).
+     * Returns true if the target vertex can be reached from the source vertex
+     * by following edges. A vertex always reaches itself through a path of
+     * length zero.
      *
      * @throws NotFoundException if either vertex is unknown
      */
@@ -186,9 +194,12 @@ public final class Dfs {
         return traverse(from, new HashSet<>(), new ArrayList<>(), neighboursOf(graph), to);
     }
 
-    // ------------------------------------------------------------------ helpers
+    // Internal traversal helpers
 
-    /** Source of out-neighbours, so one traversal serves directed and undirected views. */
+    /**
+     * Provides a source of out-neighbours so that a single traversal
+     * implementation can serve both directed and undirected views.
+     */
     private interface Adjacency {
         List<String> of(String vertex);
     }
@@ -198,9 +209,10 @@ public final class Dfs {
     }
 
     /**
-     * Shared iterative DFS; appends newly visited vertices to {@code order}.
-     * Stops early and returns true as soon as {@code target} is visited
-     * (pass null to explore everything).
+     * Shared iterative depth-first traversal that appends newly visited
+     * vertices to order. When a target vertex is supplied, the traversal stops
+     * early and returns true as soon as that vertex is visited; passing null
+     * explores the whole reachable component.
      */
     private static boolean traverse(String start, Set<String> visited, List<String> order,
             Adjacency adjacency, String target) {
@@ -243,7 +255,7 @@ public final class Dfs {
         }
     }
 
-    /** One level of the explicit DFS stack. */
+    /** Represents one level of the explicit DFS stack. */
     private static final class Frame {
         private final String vertex;
         private final List<String> neighbours;

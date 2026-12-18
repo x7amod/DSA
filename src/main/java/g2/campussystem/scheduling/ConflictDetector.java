@@ -17,31 +17,32 @@ import java.util.TreeSet;
  *
  * <h2>Rules</h2>
  * Two scheduled courses conflict when their time slots overlap. Partial overlap
- * and containment both count; <b>back-to-back slots do not</b> (a slot that ends
- * at 10:30 and one that starts at 10:30 share only an instant). The overlap test
- * is {@code a.start < b.end && b.start < a.end}.
+ * and containment both count, whereas back-to-back slots do not: a slot that
+ * ends at 10:30 and one that starts at 10:30 share only an instant. Formally,
+ * the overlap test is a.start < b.end && b.start < a.end.
  *
- * <p>Each conflicting pair is explained by one or more {@link ConflictReason}s:
+ * <p>Each conflicting pair is explained by one or more ConflictReason values:
  * <ul>
- *   <li>{@code TIME_OVERLAP}: the slots overlap (always present);</li>
- *   <li>{@code STUDENT_OVERLAP}: the slots overlap and at least one student is
+ *   <li>TIME_OVERLAP: the slots overlap (always present);</li>
+ *   <li>STUDENT_OVERLAP: the slots overlap and at least one student is
  *       enrolled in both courses;</li>
- *   <li>{@code ROOM_OVERLAP}: the slots overlap and both courses use the same
+ *   <li>ROOM_OVERLAP: the slots overlap and both courses use the same
  *       room (only when rooms are supplied).</li>
  * </ul>
  * A student enrolled twice in the <em>same</em> course is not a conflict, and
  * courses without a slot cannot conflict.
  *
  * <h2>Complexity</h2>
- * With n scheduled courses and K overlapping pairs: sorting by start time is
- * O(n log n) (own merge sort), and a sweep over the sorted list visits each
- * overlapping pair exactly once, so building the conflicts is O(n log n + K).
- * Checking shared students costs O(min(s1, s2)) per overlapping pair. Grouping
- * the conflicts into clusters is a DFS over the conflict graph: O(V + E).
- * Space is O(n + K).
+ * With n scheduled courses and K overlapping pairs, sorting by start time takes
+ * O(n log n) using the project's own merge sort, and a sweep over the sorted
+ * list visits each overlapping pair exactly once, so building the conflicts
+ * takes O(n log n + K). Checking shared students costs O(min(s1, s2)) per
+ * overlapping pair, where s1 and s2 are the enrollment set sizes of the two
+ * courses. Grouping the conflicts into clusters is a depth-first search over
+ * the conflict graph and takes O(V + E). Space usage is O(n + K).
  *
- * <p>Results are deterministic: sorted by first course id, then second course
- * id, then reason.
+ * <p>Results are deterministic: conflicts are sorted by the first course id,
+ * then the second course id, then the reason.
  */
 public final class ConflictDetector {
 
@@ -61,13 +62,13 @@ public final class ConflictDetector {
     }
 
     /**
-     * Detects conflicts when rooms are not modelled.
+     * Detects timetable conflicts when rooms are not modelled.
      *
      * @param courses      the courses to check
-     * @param enrollments  student enrollments; duplicates are ignored and entries
-     *                     for courses not in {@code courses} are skipped
+     * @param enrollments  student enrollments; duplicate entries are ignored, and
+     *                     entries for courses not in courses are skipped
      * @param slotByCourse the slot assigned to each course id; courses without
-     *                     an entry are unscheduled
+     *                     an entry are treated as unscheduled
      */
     public static List<Conflict> detect(List<Course> courses, List<Enrollment> enrollments,
             Map<String, TimeSlot> slotByCourse) {
@@ -75,8 +76,9 @@ public final class ConflictDetector {
     }
 
     /**
-     * Detects conflicts, including {@code ROOM_OVERLAP} for courses that share a
-     * room id in {@code roomByCourse}.
+     * Detects conflicts and also reports ROOM_OVERLAP for pairs of courses that
+     * share a room id in roomByCourse. Rooms are optional, so passing an empty
+     * map disables room checks.
      */
     public static List<Conflict> detect(List<Course> courses, List<Enrollment> enrollments,
             Map<String, TimeSlot> slotByCourse, Map<String, String> roomByCourse) {
@@ -111,8 +113,8 @@ public final class ConflictDetector {
             return byTime != 0 ? byTime : a.id.compareTo(b.id);
         });
 
-        // Sweep: for each course, every later course that starts before it ends
-        // overlaps it (later courses start no earlier, so only the end matters).
+        // Sweep in start-time order: for each course, every later course that
+        // starts before it ends overlaps it, because later courses cannot start earlier.
         List<Conflict> conflicts = new ArrayList<>();
         for (int i = 0; i < byStart.size(); i++) {
             Scheduled first = byStart.get(i);
@@ -133,10 +135,11 @@ public final class ConflictDetector {
     }
 
     /**
-     * Groups conflicting courses into clusters: the connected components (found
-     * with DFS) of the graph whose edges are the given conflicts. Courses with
-     * no conflict are left out, so every cluster has at least two courses. Ids
-     * inside a cluster are sorted, and clusters are ordered by their first id.
+     * Groups conflicting courses into clusters. Each cluster is a connected
+     * component, found by depth-first search, of the graph whose edges are the
+     * given conflicts. Courses without any conflict are left out, so every
+     * cluster contains at least two courses. Ids within each cluster are sorted,
+     * and clusters are ordered by their first id.
      */
     public static List<List<String>> clusters(List<Course> courses, List<Conflict> conflicts) {
         List<List<String>> all = Dfs.components(buildGraph(courses, conflicts));
@@ -151,9 +154,9 @@ public final class ConflictDetector {
     }
 
     /**
-     * Builds the conflict graph: one vertex per course (in id order) and an
-     * undirected edge between every pair that has at least one conflict.
-     * O(V log V + E).
+     * Builds the conflict graph: one vertex per course, inserted in id order,
+     * and an undirected edge between every pair that shares at least one
+     * conflict. The construction takes O(V log V + E) time.
      */
     public static CourseConflictGraph buildGraph(List<Course> courses, List<Conflict> conflicts) {
         Objects.requireNonNull(courses, "courses");
@@ -175,17 +178,19 @@ public final class ConflictDetector {
     }
 
     /**
-     * True if the two slots overlap. Containment counts; back-to-back slots
-     * (one ends exactly when the other starts) do not.
+     * Returns true if the two slots overlap. Containment counts as overlap,
+     * whereas back-to-back slots, where one ends exactly when the other starts,
+     * do not.
      */
     public static boolean overlaps(TimeSlot a, TimeSlot b) {
         return a.getStart().isBefore(b.getEnd()) && b.getStart().isBefore(a.getEnd());
     }
 
     /**
-     * Every reason two courses conflict (empty if their slots do not overlap).
-     * Shared by {@link #detect} and the scheduler's what-if checks. {@code null}
-     * students or room mean "none".
+     * Returns every reason why the two courses conflict, or an empty list if
+     * their slots do not overlap. The helper is shared by detect and the
+     * scheduler's what-if checks; a null student set or room is treated as
+     * absent.
      */
     static List<Conflict> conflictsBetween(
             String idA, TimeSlot slotA, Set<String> studentsA, String roomA,

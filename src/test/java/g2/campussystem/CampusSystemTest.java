@@ -22,7 +22,7 @@ class CampusSystemTest {
 
     @Test
     void fullDemoExercisesAllFourModulesInOneRun() {
-        String output = run("10\n0\n");
+        String output = run("9\n10\n");
 
         assertTrue(output.contains(
                 "Shortest route: Library -> Science Block -> Engineering Hall (250 m)"));
@@ -47,11 +47,11 @@ class CampusSystemTest {
                 "2", "B-LIB", "B-ENG",
                 "3", "B-LIB",
                 "3", "B-ENG",
+                "0",
                 "4",
-                "5",
-                "7", "S-1", "R-101", "TS-1", "NORMAL",
-                "8", "BK-1",
-                "0", ""));
+                "6", "S-1", "R-101", "TS-1", "NORMAL",
+                "7", "BK-1",
+                "10", ""));
 
         assertTrue(output.contains("Library -> Science Block -> Engineering Hall (250 m)"));
         assertTrue(output.contains("Current location: Library (B-LIB)"));
@@ -64,8 +64,26 @@ class CampusSystemTest {
     }
 
     @Test
+    void numberedChoicesSelectItemsById() {
+        String output = run(String.join("\n",
+                "2", "1", "2",
+                "3", "2",
+                "6", "1", "1", "1", "NORMAL",
+                "7", "1",
+                "8", "1", "2",
+                "10", ""));
+
+        assertTrue(output.contains("Library -> Science Block -> Engineering Hall (250 m)"));
+        assertTrue(output.contains("Current location: Engineering Hall (B-ENG)"));
+        assertTrue(output.contains("Booking BK-1: CONFIRMED"));
+        assertTrue(output.contains("Booking BK-1 cancelled."));
+        assertTrue(output.contains("Scheduled CS101 in TS-2."));
+        assertFalse(output.contains("Exception"));
+    }
+
+    @Test
     void invalidInputAndUnknownIdsAreReportedWithoutStackTraces() {
-        String output = run("99\n2\nNOPE\nB-LIB\n0\n");
+        String output = run("99\n2\nNOPE\nB-LIB\n10\n");
 
         assertTrue(output.contains("Invalid option."));
         assertTrue(output.contains("Error: No building with id 'NOPE'"));

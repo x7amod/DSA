@@ -6,7 +6,11 @@ import g2.campussystem.shared.TimeSlot;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
-/** A student's request to book a resource for a slot; queued by priority. */
+/**
+ * Represents a student's request to book a resource during a particular time
+ * slot. The request records the student, resource, slot, priority and submission
+ * time, and it is queued according to that priority.
+ */
 public class StudentRequest {
 
     private final String studentId;

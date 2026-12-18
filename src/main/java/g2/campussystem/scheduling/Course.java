@@ -3,7 +3,7 @@ package g2.campussystem.scheduling;
 import g2.campussystem.shared.DomainChecks;
 import g2.campussystem.shared.TimeSlot;
 
-/** A course that can be scheduled into a {@link TimeSlot}. */
+/** Represents a course that can be scheduled into a TimeSlot. */
 public class Course {
 
     private final String id;

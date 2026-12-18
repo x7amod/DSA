@@ -6,11 +6,13 @@ import java.util.NoSuchElementException;
 import java.util.Objects;
 
 /**
- * Generic LIFO stack stored in an array that doubles when full.
- * Starts with room for 10 items and never runs out of space.
+ * Implements a generic last-in, first-out (LIFO) stack backed by an array
+ * that doubles in capacity whenever it becomes full. The stack begins with
+ * room for 10 items and can continue growing as needed.
  *
- * Complexity: push O(1) amortized (O(n) only when the array grows),
- * pop, peek, size, isEmpty O(1), clear and toList O(n). Space O(n).
+ * Complexity: push is O(1) amortized and takes O(n) only when the array
+ * grows; pop, peek, size, and isEmpty are O(1); clear and toList are O(n).
+ * Space usage is O(n).
  *
  * @param <T> item type
  * @author Zahra Almosawi 202305120
@@ -20,9 +22,9 @@ public final class Stack<T> {
     private static final int INITIAL_CAPACITY = 10;
 
     private Object[] items = new Object[INITIAL_CAPACITY];
-    private int size;   // also the index of the next free slot
+    private int size;   // also serves as the index of the next free slot
 
-    /** Adds an item on top, doubling the array first if it is full. */
+    /** Pushes an item onto the top of the stack, doubling the array capacity first if it is full. */
     public void push(T item) {
         Objects.requireNonNull(item, "item");
         if (size == items.length) {
@@ -42,12 +44,12 @@ public final class Stack<T> {
         requireNotEmpty();
         size--;
         T item = (T) items[size];
-        items[size] = null;   // let the old item be garbage collected
+        items[size] = null;   // clear the slot so the removed item can be garbage collected
         return item;
     }
 
     /**
-     * Returns the top item without removing it.
+     * Returns the top item without removing it from the stack.
      *
      * @throws NoSuchElementException if the stack is empty
      */
@@ -65,7 +67,7 @@ public final class Stack<T> {
         return size;
     }
 
-    /** Removes every item. */
+    /** Removes all items from the stack. */
     public void clear() {
         for (int i = 0; i < size; i++) {
             items[i] = null;
@@ -73,7 +75,7 @@ public final class Stack<T> {
         size = 0;
     }
 
-    /** The items from bottom (oldest) to top (newest), as a new list. */
+    /** Returns the items from bottom (oldest) to top (newest) as a new list. */
     @SuppressWarnings("unchecked")
     public List<T> toList() {
         List<T> list = new ArrayList<>(size);
@@ -83,7 +85,7 @@ public final class Stack<T> {
         return list;
     }
 
-    /** Current array length, for tests. */
+    /** Returns the current array length, which is exposed for tests. */
     int capacity() {
         return items.length;
     }

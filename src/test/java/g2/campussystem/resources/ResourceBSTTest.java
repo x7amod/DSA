@@ -1,6 +1,6 @@
 /*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ * Tests for ResourceBST covering insertion into duplicate category nodes, traversal order,
+ * range queries, deletion cases and tree height under sorted input.
  */
 package g2.campussystem.resources;
 
@@ -14,6 +14,9 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertSame;
 /**
+ * Verifies binary search tree behavior for resource categories, including in-order traversal,
+ * inclusive range queries, deletion of nodes with different child counts and shape under
+ * sorted insertion.
  *
  * @author Zainab Almahdi 202302211
  */

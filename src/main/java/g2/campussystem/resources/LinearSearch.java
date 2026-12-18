@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package g2.campussystem.resources;
 
 import g2.campussystem.shared.Resource;
@@ -12,10 +8,10 @@ import java.util.Optional;
 import java.util.function.Predicate;
 
 /**
- * Linear search operations over resources.
- * Each search takes O(n) time, where n is the number of resources.
- */
-/**
+ * Provides linear search operations over an arbitrary list of resources. Each
+ * operation scans the list from the beginning until the condition is met, so a
+ * search takes O(n) time in the worst case, where n is the number of
+ * resources, and no particular ordering of the input is required.
  *
  * @author Zainab Almahdi 202302211
  */
@@ -24,7 +20,10 @@ public final class LinearSearch {
     private LinearSearch() {
     }
 
-    /** Returns the index of the first resource matching the condition, or -1. */
+    /**
+     * Returns the index of the first resource that satisfies the given
+     * condition, or -1 if no resource matches.
+     */
     public static int indexOf(List<Resource> resources, Predicate<Resource> condition) {
         Objects.requireNonNull(resources, "resources");
         Objects.requireNonNull(condition, "condition");
@@ -38,7 +37,10 @@ public final class LinearSearch {
         return -1;
     }
 
-    /** Returns all resources matching the condition, in their original order. */
+    /**
+     * Returns a new list containing every resource that satisfies the given
+     * condition, preserving the original order of the input.
+     */
     public static List<Resource> findAll(
             List<Resource> resources, Predicate<Resource> condition) {
         Objects.requireNonNull(resources, "resources");
@@ -54,7 +56,10 @@ public final class LinearSearch {
         return matches;
     }
 
-    /** Returns the first resource whose name exactly matches {@code name}. */
+    /**
+     * Returns the first resource whose name exactly matches the given name, or
+     * an empty Optional if no such resource exists.
+     */
     public static Optional<Resource> findFirstByName(
             List<Resource> resources, String name) {
         Objects.requireNonNull(resources, "resources");

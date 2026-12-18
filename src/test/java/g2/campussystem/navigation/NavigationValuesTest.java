@@ -11,13 +11,14 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests for the small value classes {@link Edge}, {@link Route} and {@link DijkstraResult}.
+ * Tests the value types Edge, Route and DijkstraResult, focusing on how they
+ * store, validate, compare and expose their data.
  *
  * @author Zahra Almosawi 202305120
  */
 class NavigationValuesTest {
 
-    // ---------- Edge ----------
+    // Edge
 
     @Test
     void edgeKeepsItsTargetAndWeight() {
@@ -36,7 +37,7 @@ class NavigationValuesTest {
         assertThrows(IllegalArgumentException.class, () -> new Edge(LIBRARY, -1));
     }
 
-    // ---------- Route ----------
+    // Route
 
     @Test
     void routeKeepsItsPathDistanceAndStops() {
@@ -65,8 +66,8 @@ class NavigationValuesTest {
         List<String> path = new ArrayList<>(List.of(LIBRARY, SCIENCE));
         Route route = new Route(path, 150);
 
-        path.add(ENGINEERING);   // changing the original list...
-        assertEquals(List.of(LIBRARY, SCIENCE), route.getPath());   // ...does not change the route
+        path.add(ENGINEERING);   // Mutating the caller's list must not alter the route.
+        assertEquals(List.of(LIBRARY, SCIENCE), route.getPath());   // The stored path remains the original two buildings.
         assertThrows(UnsupportedOperationException.class, () -> route.getPath().add(ENGINEERING));
     }
 
@@ -95,7 +96,7 @@ class NavigationValuesTest {
         assertNotEquals(route, "B-LIB -> B-SCI");
     }
 
-    // ---------- DijkstraResult ----------
+    // DijkstraResult
 
     @Test
     void resultKnowsItsSourceAndReachableBuildings() {
@@ -105,7 +106,7 @@ class NavigationValuesTest {
         assertTrue(result.isReachable(ENGINEERING));
         assertTrue(result.isReachable(STUDENT_CENTER));
         assertEquals(0, result.getDistances().get(STUDENT_CENTER));
-        assertFalse(result.getPredecessors().containsKey(STUDENT_CENTER));   // the source has none
+        assertFalse(result.getPredecessors().containsKey(STUDENT_CENTER));   // The source is never its own predecessor.
     }
 
     @Test

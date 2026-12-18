@@ -20,52 +20,55 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * Facade for the scheduling module: courses, students, time slots, enrollment,
- * slot and room assignment, and conflict reporting. It also implements
- * {@link CourseRepository}, so other modules can store and look up courses
+ * Facade for the scheduling module, covering courses, students, time slots,
+ * enrollment, slot and room assignment, and conflict reporting. The class also
+ * implements CourseRepository, so other modules can store and look up courses
  * through the shared interface.
  *
  * <h2>Guarantees</h2>
  * <ul>
- *   <li><b>No partial writes.</b> Every mutating call validates first and changes
- *       state only if all checks pass. A rejected {@link #assignSlot},
- *       {@link #assignRoom} or {@link #enroll} leaves the scheduler exactly as it
- *       was (it throws {@link InvalidOperationException}).</li>
- *   <li>{@link #canEnroll}, {@link #previewConflicts}, {@link #conflicts} and
- *       {@link #timetable} never change state.</li>
- *   <li>Unknown course, student, slot or resource ids throw
- *       {@link NotFoundException}; duplicate ids throw {@link DuplicateIdException}.</li>
- *   <li>Nothing is printed; results are returned.</li>
+ *   <li><b>No partial writes.</b> Every mutating call validates its inputs first
+ *       and changes state only if all checks pass. A rejected assignSlot,
+ *       assignRoom, or enroll call leaves the scheduler exactly as it was and
+ *       throws InvalidOperationException.</li>
+ *   <li>canEnroll, previewConflicts, conflicts, and timetable never change
+ *       state.</li>
+ *   <li>Unknown course, student, slot, or resource ids throw NotFoundException,
+ *       and duplicate ids throw DuplicateIdException.</li>
+ *   <li>Nothing is printed; results are returned to the caller.</li>
  * </ul>
  *
  * <h2>Conflict rule</h2>
- * An assignment is rejected if it would make the course conflict with any other
- * scheduled course, as defined by {@link ConflictDetector}: overlapping time
- * slots (back-to-back is fine), which also covers a shared student or a shared
- * room. Because of that, {@link #conflicts()} on a healthy scheduler is always
- * empty; it is computed from the real data, so it doubles as a consistency
- * check, and {@link #previewConflicts} shows what a rejected assignment would
- * have clashed with.
+ * An assignment is rejected if it would make the course conflict with any
+ * other scheduled course, as defined by ConflictDetector. This covers
+ * overlapping time slots, where back-to-back slots are allowed, and therefore
+ * also a shared student or a shared room. As a result, conflicts() on a
+ * healthy scheduler is always empty; because it is computed from the real
+ * data, it doubles as a consistency check, and previewConflicts shows what a
+ * rejected assignment would have clashed with.
  *
  * <h2>Rooms</h2>
- * Rooms are optional. If the scheduler is built with a {@link ResourceRepository}
- * (for example the {@code ResourceService}), {@link #assignRoom} checks that the
+ * Rooms are optional. If the scheduler is constructed with a
+ * ResourceRepository, such as the ResourceService, assignRoom checks that the
  * resource exists and has enough seats for the course.
  *
  * <h2>Complexity</h2>
- * n = courses, s = slots, k = students enrolled in one course, c = courses one
- * student takes, K = conflicts found.
+ * Let n be the number of courses, s the number of slots, k the number of
+ * students enrolled in one course, c the number of courses one student takes,
+ * and K the number of conflicts found.
  * <ul>
- *   <li>{@code addCourse}, {@code addStudent}, {@code addSlot}, lookups: O(1) on average.</li>
- *   <li>{@code canEnroll}: O(log k + c). {@code enroll}: O(log k + c) (sorted sets).</li>
- *   <li>{@code assignSlot}, {@code assignRoom}, {@code previewConflicts}: O(n) to scan the
- *       other scheduled courses (plus sorting the K conflicts found, normally K = 0), so
- *       scheduling m courses one by one costs O(m * n), i.e. quadratic overall.</li>
- *   <li>{@code listCourses}, {@code findAll}: O(n log n) (merge sort by id).</li>
- *   <li>{@code conflicts()}: O(n log n + K) via {@link ConflictDetector}.</li>
- *   <li>{@code timetable()}: O(n log n + s log s).</li>
+ *   <li>addCourse, addStudent, addSlot, and lookups take O(1) time on average.</li>
+ *   <li>canEnroll takes O(log k + c), and enroll takes O(log k + c) because it
+ *       maintains sorted sets.</li>
+ *   <li>assignSlot, assignRoom, and previewConflicts take O(n) to scan the other
+ *       scheduled courses, plus sorting the K conflicts found, normally K = 0.
+ *       Scheduling m courses one by one therefore costs O(m * n), which is
+ *       quadratic overall.</li>
+ *   <li>listCourses and findAll take O(n log n) because they merge-sort by id.</li>
+ *   <li>conflicts() takes O(n log n + K) via ConflictDetector.</li>
+ *   <li>timetable() takes O(n log n + s log s).</li>
  * </ul>
- * Space is O(n + students + s + enrollments).
+ * Space usage is O(n + students + s + enrollments).
  */
 public final class CourseScheduler implements CourseRepository {
 
@@ -78,28 +81,37 @@ public final class CourseScheduler implements CourseRepository {
     private final Map<String, Student> students = new HashMap<>();
     private final Map<String, TimeSlot> slots = new HashMap<>();
 
-    /** course id -> student ids (sorted). */
+    /** Maps each course id to the sorted set of student ids enrolled in it. */
     private final Map<String, Set<String>> studentsByCourse = new HashMap<>();
-    /** student id -> course ids. */
+    /** Maps each student id to the set of course ids the student takes. */
     private final Map<String, Set<String>> coursesByStudent = new HashMap<>();
-    /** course id -> assigned slot. */
+    /** Maps each course id to its assigned time slot. */
     private final Map<String, TimeSlot> slotByCourse = new HashMap<>();
-    /** course id -> assigned room (resource id). */
+    /** Maps each course id to its assigned room, identified by resource id. */
     private final Map<String, String> roomByCourse = new HashMap<>();
 
-    /** A scheduler without rooms: {@link #assignRoom} is unavailable. */
+    /**
+     * Creates a scheduler without room support, so assignRoom is unavailable.
+     */
     public CourseScheduler() {
         this(null);
     }
 
-    /** A scheduler that validates room assignments against {@code rooms}. */
+    /**
+     * Creates a scheduler that validates room assignments against the given
+     * resource repository.
+     */
     public CourseScheduler(ResourceRepository rooms) {
         this.rooms = rooms;
     }
 
-    // -------------------------------------------------------------- registration
+    // Course, student, and slot registration
 
-    /** @throws DuplicateIdException if the course id is already stored */
+    /**
+     * Adds a course to the scheduler, failing if its id is already stored.
+     *
+     * @throws DuplicateIdException if the course id is already stored
+     */
     public void addCourse(Course course) {
         Objects.requireNonNull(course, "course");
         if (courses.containsKey(course.getId())) {
@@ -109,17 +121,25 @@ public final class CourseScheduler implements CourseRepository {
         studentsByCourse.put(course.getId(), new TreeSet<>());
     }
 
-    /** @throws NotFoundException if the course id is unknown */
+    /**
+     * Returns the course with the given id.
+     *
+     * @throws NotFoundException if the course id is unknown
+     */
     public Course getCourse(String courseId) {
         return requireCourse(courseId);
     }
 
-    /** All courses, sorted by id (a new list). */
+    /** Returns a new list containing all courses, sorted by id. */
     public List<Course> listCourses() {
         return MergeSort.sortedCopy(new ArrayList<>(courses.values()), BY_COURSE_ID);
     }
 
-    /** @throws DuplicateIdException if the student id is already stored */
+    /**
+     * Adds a student to the scheduler, failing if the id is already stored.
+     *
+     * @throws DuplicateIdException if the student id is already stored
+     */
     public void addStudent(Student student) {
         Objects.requireNonNull(student, "student");
         if (students.containsKey(student.getId())) {
@@ -129,7 +149,7 @@ public final class CourseScheduler implements CourseRepository {
         coursesByStudent.put(student.getId(), new TreeSet<>());
     }
 
-    /** Registers a time slot that courses can be assigned to. */
+    /** Registers a time slot that courses can later be assigned to. */
     public void addSlot(TimeSlot slot) {
         Objects.requireNonNull(slot, "slot");
         if (slots.containsKey(slot.getId())) {
@@ -138,12 +158,13 @@ public final class CourseScheduler implements CourseRepository {
         slots.put(slot.getId(), slot);
     }
 
-    // ---------------------------------------------------------------- enrollment
+    // Enrollment checks and operations
 
     /**
-     * Read-only check: could this student enroll in this course right now? False
-     * if already enrolled, the course is full, or the student already takes a
-     * course whose slot overlaps this course's slot. Never changes state.
+     * Read-only check asking whether the student could enroll in the course
+     * right now. Returns false if the student is already enrolled, the course
+     * is full, or the student already takes a course whose slot overlaps this
+     * course's slot. The call never changes state.
      *
      * @throws NotFoundException if the student or course is unknown
      */
@@ -152,7 +173,9 @@ public final class CourseScheduler implements CourseRepository {
     }
 
     /**
-     * Enrolls the student.
+     * Enrolls the student in the course after checking for duplicate
+     * enrollment, capacity, and timetable clashes. If any check fails, the
+     * scheduler state is left unchanged.
      *
      * @throws NotFoundException         unknown student or course
      * @throws InvalidOperationException already enrolled, course full, or the
@@ -167,7 +190,7 @@ public final class CourseScheduler implements CourseRepository {
         coursesByStudent.get(studentId).add(courseId);
     }
 
-    /** Ids of the students enrolled in the course, sorted. */
+    /** Returns the ids of the students enrolled in the course, sorted. */
     public List<String> enrolledStudents(String courseId) {
         requireCourse(courseId);
         return new ArrayList<>(studentsByCourse.get(courseId));
@@ -186,9 +209,9 @@ public final class CourseScheduler implements CourseRepository {
                     + course.getCapacity() + " seats)");
         }
 
-        // With the current rule (any overlapping slots are rejected by assignSlot) a
-        // student cannot already hold two overlapping courses, so this guard is a
-        // safety net that keeps the invariant if the rule is ever relaxed.
+        // Because assignSlot rejects any overlapping slots, a student cannot
+        // normally hold two overlapping courses. This guard therefore acts as a
+        // safety net that preserves the invariant if that rule is ever relaxed.
         TimeSlot slot = slotByCourse.get(courseId);
         if (slot != null) {
             for (String otherId : coursesByStudent.get(studentId)) {
@@ -203,11 +226,12 @@ public final class CourseScheduler implements CourseRepository {
         return Optional.empty();
     }
 
-    // --------------------------------------------------------------- scheduling
+    // Slot and room assignment
 
     /**
-     * Assigns (or moves) the course to a slot unless that would create a
-     * conflict. On rejection the previous timetable is preserved.
+     * Assigns the course to the given slot, or moves it to a new slot, unless
+     * doing so would create a conflict. If the assignment is rejected, the
+     * previous timetable remains in place.
      *
      * @throws NotFoundException         unknown course or slot
      * @throws InvalidOperationException the assignment would conflict
@@ -224,15 +248,15 @@ public final class CourseScheduler implements CourseRepository {
         slotByCourse.put(courseId, slot);
     }
 
-    /** Same as {@link #assignSlot}. */
+    /** Delegates to assignSlot; provided as an alternative method name. */
     public void scheduleCourse(String courseId, String slotId) {
         assignSlot(courseId, slotId);
     }
 
     /**
-     * What-if check: the conflicts that assigning {@code courseId} to
-     * {@code slotId} would cause. Empty means the assignment is allowed. Never
-     * changes state.
+     * What-if check returning the conflicts that assigning the course to the
+     * slot would cause. An empty list means the assignment is allowed. The call
+     * never changes state.
      */
     public List<Conflict> previewConflicts(String courseId, String slotId) {
         requireCourse(courseId);
@@ -240,9 +264,9 @@ public final class CourseScheduler implements CourseRepository {
     }
 
     /**
-     * Assigns a room (a resource id) to the course. The resource must exist, have
-     * at least as many seats as the course, and not already be used by another
-     * course at an overlapping time.
+     * Assigns a room, identified by a resource id, to the course. The resource
+     * must exist, offer at least as many seats as the course needs, and not
+     * already be used by another course at an overlapping time.
      *
      * @throws InvalidOperationException no resource repository configured,
      *                                   room too small, or the room is double-booked
@@ -274,11 +298,11 @@ public final class CourseScheduler implements CourseRepository {
         roomByCourse.put(courseId, resourceId);
     }
 
-    // ------------------------------------------------------------------ reports
+    // Conflict reports and timetables
 
     /**
-     * The current conflict report, from {@link ConflictDetector}. Empty whenever
-     * the scheduler's own checks have been respected.
+     * Returns the current conflict report computed by ConflictDetector. The
+     * list is empty whenever the scheduler's own checks have been respected.
      */
     public List<Conflict> conflicts() {
         return ConflictDetector.detect(listCourses(), enrollments(),
@@ -287,9 +311,10 @@ public final class CourseScheduler implements CourseRepository {
     }
 
     /**
-     * Courses grouped by slot. Slots appear in start-time order and only slots
-     * with at least one course are included; courses inside a slot are sorted by
-     * id. The result is a snapshot: changing the scheduler later does not change it.
+     * Returns courses grouped by time slot. Slots appear in start-time order,
+     * only slots holding at least one course are included, and courses within
+     * each slot are sorted by id. The returned map is a snapshot, so later
+     * changes to the scheduler do not affect it.
      */
     public Map<TimeSlot, List<Course>> timetable() {
         Map<String, List<Course>> bySlotId = new HashMap<>();
@@ -316,7 +341,7 @@ public final class CourseScheduler implements CourseRepository {
         return Collections.unmodifiableMap(timetable);
     }
 
-    /** All enrollments, sorted by course id then student id. */
+    /** Returns all enrollments, sorted by course id and then by student id. */
     public List<Enrollment> enrollments() {
         List<Enrollment> result = new ArrayList<>();
         for (Course course : listCourses()) {
@@ -327,7 +352,7 @@ public final class CourseScheduler implements CourseRepository {
         return result;
     }
 
-    // -------------------------------------------------------- CourseRepository
+    // CourseRepository interface methods
 
     @Override
     public void add(Course course) {
@@ -335,8 +360,9 @@ public final class CourseScheduler implements CourseRepository {
     }
 
     /**
-     * Replaces the stored course with the same id. The new capacity may not drop
-     * below the number of enrolled students or the assigned room's seats.
+     * Replaces the stored course with the same id. The new capacity may not
+     * drop below the number of enrolled students or the seat count of the
+     * assigned room.
      */
     @Override
     public void update(Course course) {
@@ -360,7 +386,10 @@ public final class CourseScheduler implements CourseRepository {
         courses.put(course.getId(), course);
     }
 
-    /** Removes the course and its enrollments, slot and room assignment. */
+    /**
+     * Removes the course together with its enrollments, slot assignment, and
+     * room assignment.
+     */
     @Override
     public void remove(String id) {
         requireCourse(id);
@@ -387,9 +416,13 @@ public final class CourseScheduler implements CourseRepository {
         return id != null && courses.containsKey(id);
     }
 
-    // ------------------------------------------------------------------ helpers
+    // Internal lookup and conflict helpers
 
-    /** Conflicts between {@code courseId} (in {@code slot}, using {@code room}) and every other scheduled course. */
+    /**
+     * Returns the conflicts between the given course, placed in the specified
+     * slot and room, and every other scheduled course. The result is sorted by
+     * course pair and reason.
+     */
     private List<Conflict> conflictsFor(String courseId, TimeSlot slot, String room) {
         Set<String> students = studentsByCourse.get(courseId);
         List<Conflict> found = new ArrayList<>();

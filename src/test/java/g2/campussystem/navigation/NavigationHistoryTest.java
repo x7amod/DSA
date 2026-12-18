@@ -10,7 +10,9 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests for {@link NavigationHistory}.
+ * Tests the behavior of NavigationHistory, including how visits are recorded,
+ * how back navigation updates the current location, and how the history is
+ * exposed as a snapshot.
  *
  * @author Zahra Almosawi 202305120
  */
@@ -55,7 +57,7 @@ class NavigationHistoryTest {
         assertEquals(STUDENT_CENTER, history.back());
 
         assertFalse(history.canGoBack());
-        assertNull(history.back());   // no history: nothing changes
+        assertNull(history.back());   // At the first building there is no earlier location to return to.
         assertNull(history.back());
         assertEquals(STUDENT_CENTER, history.currentLocation());
         assertEquals(1, history.size());

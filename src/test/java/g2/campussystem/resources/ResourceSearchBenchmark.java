@@ -1,6 +1,6 @@
 /*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ * Microbenchmark entry point that compares linear and binary resource searches across
+ * increasing input sizes.
  */
 package g2.campussystem.resources;
 
@@ -14,6 +14,8 @@ import java.util.Locale;
 import java.util.function.Predicate;
 
 /**
+ * Benchmarks linear and binary search on sorted resource lists to illustrate how their
+ * measured cost changes with input size.
  *
  * @author Zainab Almahdi 202302211
  */

@@ -4,18 +4,28 @@ import g2.campussystem.shared.NotFoundException;
 import java.util.List;
 import java.util.Optional;
 
-/** Storage contract for bookings; implemented by the bookings module. */
+/**
+ * Defines the storage operations required for bookings. The bookings module
+ * supplies the implementation, while callers depend only on this interface.
+ */
 public interface BookingRepository {
 
-    /** Inserts or replaces the booking with the same id. */
+    /** Stores a booking, replacing any existing booking that has the same identifier. */
     void save(Booking booking);
 
-    /** @throws NotFoundException if the id is unknown */
+    /**
+     * Removes the booking with the given identifier.
+     *
+     * @throws NotFoundException if the id is unknown
+     */
     void remove(String id);
 
     Optional<Booking> findById(String id);
 
-    /** Defensive copy; mutations do not affect stored bookings. */
+    /**
+     * Returns all stored bookings as a defensive copy, so modifying the returned
+     * list does not affect the repository's internal state.
+     */
     List<Booking> findAll();
 
     List<Booking> findByStudentId(String studentId);

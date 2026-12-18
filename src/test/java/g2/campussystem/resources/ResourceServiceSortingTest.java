@@ -12,7 +12,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** Integration tests: sorting wired through {@link ResourceService}. */
+/** Integration tests verifying that sorting is wired through ResourceService and preserves service state. */
 class ResourceServiceSortingTest {
 
     private ResourceService service;
@@ -41,7 +41,7 @@ class ResourceServiceSortingTest {
         assertEquals(4, sorted.size());
         assertEquals("R-3", sorted.get(0).getId());
         assertEquals("R-2", sorted.get(3).getId());
-        // The two 30-seat labs sit together in the middle (duplicate capacity).
+        // The two 30-seat labs share the same capacity and therefore appear next to each other in the middle.
         assertEquals(30, sorted.get(1).getCapacity());
         assertEquals(30, sorted.get(2).getCapacity());
     }

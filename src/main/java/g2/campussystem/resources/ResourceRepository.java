@@ -6,21 +6,39 @@ import g2.campussystem.shared.Resource;
 import java.util.List;
 import java.util.Optional;
 
-/** Storage contract for resources; implemented by the resources module. */
+/**
+ * Defines the storage contract for resources. The resources module provides
+ * the concrete implementation of this interface.
+ */
 public interface ResourceRepository {
 
-    /** @throws DuplicateIdException if the id is already stored */
+    /**
+     * Adds a new resource to the store.
+     *
+     * @throws DuplicateIdException if the id is already stored
+     */
     void add(Resource resource);
 
-    /** @throws NotFoundException if the id is unknown */
+    /**
+     * Replaces the stored resource that has the same id.
+     *
+     * @throws NotFoundException if the id is unknown
+     */
     void update(Resource resource);
 
-    /** @throws NotFoundException if the id is unknown */
+    /**
+     * Removes the resource with the given id.
+     *
+     * @throws NotFoundException if the id is unknown
+     */
     void remove(String id);
 
     Optional<Resource> findById(String id);
 
-    /** Defensive copy; mutations do not affect stored resources. */
+    /**
+     * Returns a defensive copy of all stored resources, so mutations to the
+     * returned list do not affect the stored resources.
+     */
     List<Resource> findAll();
 
     boolean contains(String id);

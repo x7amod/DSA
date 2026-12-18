@@ -1,6 +1,6 @@
 /*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ * Tests for the linear and binary search utilities used to locate resources by predicate,
+ * name or capacity order.
  */
 package g2.campussystem.resources;
 
@@ -16,6 +16,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 /**
+ * Exercises linear and binary search over resource lists, focusing on boundary positions,
+ * duplicate keys, insertion points and empty inputs.
  *
  * @author Zainab Almahdi 202302211
  */

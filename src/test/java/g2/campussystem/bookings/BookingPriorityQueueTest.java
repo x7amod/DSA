@@ -201,7 +201,7 @@ class BookingPriorityQueueTest {
             assertHeap(queue);
         }
 
-        // Middle of the heap, leaf, root and a missing element.
+        // Removals target an internal node, a leaf and the root, followed by a missing element.
         assertTrue(queue.remove(requests.get(2)));
         assertHeap(queue);
         assertEquals(5, queue.size());

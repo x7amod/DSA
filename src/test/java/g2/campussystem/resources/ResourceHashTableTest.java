@@ -1,6 +1,6 @@
 /*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ * Tests for ResourceHashTable covering collision chains, key overwrites, rehashing,
+ * removal, clearing and argument validation.
  */
 package g2.campussystem.resources;
 
@@ -13,6 +13,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 /**
+ * Verifies hash table operations on resource identifiers, with emphasis on collision handling,
+ * load-factor growth, removal from chains and rejection of invalid keys.
  *
  * @author Zainab Almahdi 202302211
  */
@@ -26,7 +28,7 @@ class ResourceHashTableTest {
         Resource e = resource("E");
         Resource i = resource("I");
 
-        // A, E and I map to the same bucket when capacity is 4.
+        // With a capacity of 4, the identifiers A, E and I hash to the same bucket.
         table.put(a.getId(), a);
         table.put(e.getId(), e);
         table.put(i.getId(), i);

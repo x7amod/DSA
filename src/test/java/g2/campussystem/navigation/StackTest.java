@@ -7,7 +7,8 @@ import java.util.NoSuchElementException;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests for {@link Stack}.
+ * Tests the behavior of Stack, including last-in-first-out removal, capacity
+ * growth, clearing and validation of null input.
  *
  * @author Zahra Almosawi 202305120
  */
@@ -84,7 +85,7 @@ class StackTest {
         }
 
         assertEquals(25, stack.size());
-        assertEquals(40, stack.capacity());   // 10 -> 20 -> 40
+        assertEquals(40, stack.capacity());   // The capacity doubles from 10 to 20 and then to 40.
         for (int i = 25; i >= 1; i--) {
             assertEquals(i, stack.pop());
         }

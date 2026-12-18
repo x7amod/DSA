@@ -13,7 +13,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests for {@link CampusGraph}: every operation and every rejection case.
+ * Tests the operations of CampusGraph together with the validation rules that
+ * reject invalid input.
  *
  * @author Zahra Almosawi 202305120
  */
@@ -21,7 +22,7 @@ class CampusGraphTest {
 
     private static final String MISSING = "B-MARS";
 
-    // ---------- operations ----------
+    // Basic operations
 
     @Test
     void emptyGraphHasNoBuildingsOrPaths() {
@@ -93,7 +94,7 @@ class CampusGraphTest {
     void addingAnExistingPathUpdatesTheWeightOnceWithoutDuplicates() {
         CampusGraph graph = NavigationFixtures.campus();
 
-        graph.addPath(SCIENCE, LIBRARY, 90);   // same walkway, reversed order
+        graph.addPath(SCIENCE, LIBRARY, 90);   // Adding the same walkway in reverse order should update its weight.
 
         assertEquals(5, graph.pathCount());
         assertEquals(90, graph.weightBetween(LIBRARY, SCIENCE));
@@ -129,7 +130,7 @@ class CampusGraphTest {
 
         assertFalse(graph.hasBuilding(LIBRARY));
         assertEquals(3, graph.buildingCount());
-        assertEquals(2, graph.pathCount());   // only STU-SCI and SCI-ENG remain
+        assertEquals(2, graph.pathCount());   // Only the two walkways not connected to LIBRARY remain.
         for (String id : graph.buildingIds()) {
             assertTrue(graph.neighborsOf(id).stream().noneMatch(e -> e.getTo().equals(LIBRARY)));
         }
@@ -147,7 +148,7 @@ class CampusGraphTest {
         assertTrue(graph.neighborsOf(LIBRARY).isEmpty());
     }
 
-    // ---------- rejection cases ----------
+    // Rejection cases
 
     @Test
     void duplicateBuildingIdIsRejected() {
@@ -218,7 +219,7 @@ class CampusGraphTest {
         assertEquals(10, new Edge(LIBRARY, 10).getWeight());
     }
 
-    // ---------- listing and text ----------
+    // Listing and text output
 
     @Test
     void buildingIdsReturnsACopy() {

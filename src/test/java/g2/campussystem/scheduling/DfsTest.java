@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 
 class DfsTest {
 
-    /** a -> b, a -> c, b -> d, c -> d, d -> e */
+    /** Builds a diamond-shaped directed graph with edges a -> b, a -> c, b -> d, c -> d and d -> e. */
     private static CourseConflictGraph diamond() {
         CourseConflictGraph graph = new CourseConflictGraph();
         graph.addEdge("a", "b");
@@ -33,7 +33,7 @@ class DfsTest {
         return graph;
     }
 
-    // ------------------------------------------------------------------ graph
+    // Graph behavior
 
     @Test
     void graphIgnoresDuplicateEdgesAndKeepsInsertionOrder() {
@@ -67,7 +67,7 @@ class DfsTest {
         assertThrows(IllegalArgumentException.class, () -> graph.addVertex(" "));
     }
 
-    // -------------------------------------------------------------- traversal
+    // Traversal
 
     @Test
     void recursiveAndIterativeGiveTheSamePreOrder() {
@@ -123,7 +123,7 @@ class DfsTest {
         assertEquals(500, Dfs.recursive(chain(500, false), "v0").size());
     }
 
-    // ------------------------------------------------------------- components
+    // Connected components
 
     @Test
     void componentsOfADisconnectedGraph() {
@@ -151,14 +151,14 @@ class DfsTest {
     @Test
     void componentsTreatDirectedEdgesAsConnections() {
         CourseConflictGraph graph = new CourseConflictGraph();
-        graph.addEdge("a", "b"); // one direction only
+        graph.addEdge("a", "b"); // The edge is directed, but components treat it as a connection.
         graph.addEdge("c", "b");
 
         assertEquals(1, Dfs.components(graph).size());
         assertEquals(3, Dfs.components(graph).get(0).size());
     }
 
-    // ----------------------------------------------------------------- cycles
+    // Cycle detection
 
     @Test
     void selfLoopIsACycle() {
@@ -202,7 +202,7 @@ class DfsTest {
 
     @Test
     void acyclicGraphsHaveNoCycle() {
-        assertFalse(Dfs.hasCycle(diamond())); // shared descendant is not a cycle
+        assertFalse(Dfs.hasCycle(diamond())); // A shared descendant converges paths but does not create a cycle.
         assertTrue(Dfs.findCycle(diamond()).isEmpty());
         assertFalse(Dfs.hasCycle(new CourseConflictGraph()));
     }
@@ -223,7 +223,7 @@ class DfsTest {
         assertTrue(Dfs.hasCycle(chain(10_000, true)));
     }
 
-    // ------------------------------------------------------------ reachability
+    // Reachability
 
     @Test
     void pathExistsFollowsDirection() {

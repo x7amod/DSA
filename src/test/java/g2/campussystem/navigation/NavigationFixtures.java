@@ -9,8 +9,9 @@ import g2.campussystem.shared.Building;
 import g2.campussystem.shared.TestFixtures;
 
 /**
- * The shared four-building campus from {@link TestFixtures}, joined by five
- * walkways (distances in meters):
+ * Defines the shared four-building campus used by the navigation tests. The
+ * buildings come from TestFixtures and are joined by five walkways whose
+ * distances are given in meters:
  *
  * <pre>
  *   Student Center --120-- Library --400-- Engineering Hall
@@ -24,13 +25,13 @@ import g2.campussystem.shared.TestFixtures;
  */
 final class NavigationFixtures {
 
-    /** A building with no walkways, for "unreachable" cases. */
+    /** Identifier for a building with no walkways, used as an unreachable target in tests. */
     static final String ISOLATED = "B-NEW";
 
     private NavigationFixtures() {
     }
 
-    /** A fresh graph on every call, so tests cannot affect each other. */
+    /** Returns a new campus graph on each call so that mutations in one test do not affect another. */
     static CampusGraph campus() {
         CampusGraph graph = new CampusGraph();
         for (Building building : TestFixtures.buildings()) {
@@ -44,7 +45,7 @@ final class NavigationFixtures {
         return graph;
     }
 
-    /** The campus plus one building with no walkways. */
+    /** Returns the shared campus with one additional building that has no walkways. */
     static CampusGraph campusWithIsolatedBuilding() {
         CampusGraph graph = campus();
         graph.addBuilding(new Building(ISOLATED, "New Annex", "Not connected yet"));

@@ -1,6 +1,6 @@
 /*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ * Tests for ResourceService covering index maintenance, exception contracts for duplicate or
+ * missing identifiers, defensive copies, repository delegation and fixture integration.
  */
 package g2.campussystem.resources;
 
@@ -19,6 +19,8 @@ import org.junit.jupiter.api.Test;
 import g2.campussystem.shared.TestFixtures;
 
 /**
+ * Verifies that ResourceService keeps its lookup indexes consistent as resources are added,
+ * updated and removed, and that failures surface through the expected exception types.
  *
  * @author Zainab Almahdi 202302211
  */

@@ -48,7 +48,7 @@ class CourseSchedulerTest {
         return ids;
     }
 
-    // ----------------------------------------------------------------- courses
+    // Course storage
 
     @Test
     void coursesAreStoredLookedUpAndListedById() {
@@ -73,7 +73,7 @@ class CourseSchedulerTest {
         assertEquals(3, scheduler.listCourses().size());
     }
 
-    // -------------------------------------------------------------- enrollment
+    // Enrollment
 
     @Test
     void enrollAddsTheStudent() {
@@ -114,7 +114,7 @@ class CourseSchedulerTest {
 
         assertTrue(scheduler.canEnroll("S2", "CS101"));
         assertFalse(scheduler.canEnroll("S1", "CS101"));
-        assertTrue(scheduler.canEnroll("S2", "CS101")); // asking twice changes nothing
+        assertTrue(scheduler.canEnroll("S2", "CS101")); // Repeated calls to canEnroll must remain side-effect free.
 
         assertEquals(before, scheduler.enrollments());
         assertEquals(List.of("S1"), scheduler.enrolledStudents("CS101"));
@@ -129,7 +129,7 @@ class CourseSchedulerTest {
         assertThrows(NotFoundException.class, () -> scheduler.enrolledStudents("NOPE"));
     }
 
-    // -------------------------------------------------------------- scheduling
+    // Scheduling
 
     @Test
     void conflictingAssignmentIsRejectedAndThePreviousTimetableIsPreserved() {
@@ -137,7 +137,7 @@ class CourseSchedulerTest {
         Map<TimeSlot, List<Course>> before = scheduler.timetable();
 
         InvalidOperationException error = assertThrows(InvalidOperationException.class,
-                () -> scheduler.assignSlot("CS102", "TS-2")); // TS-2 overlaps TS-1
+                () -> scheduler.assignSlot("CS102", "TS-2")); // TS-2 overlaps TS-1, so the assignment must be rejected.
         assertTrue(error.getMessage().contains("TIME_OVERLAP"));
 
         assertEquals(before, scheduler.timetable());
@@ -187,9 +187,9 @@ class CourseSchedulerTest {
         scheduler.assignSlot("CS101", "TS-1");
         scheduler.assignSlot("CS102", "TS-3");
 
-        scheduler.assignSlot("CS101", "TS-1"); // same slot again is harmless
+        scheduler.assignSlot("CS101", "TS-1"); // Reassigning a course to its current slot is allowed.
         assertThrows(InvalidOperationException.class,
-                () -> scheduler.assignSlot("CS101", "TS-3")); // clashes with CS102
+                () -> scheduler.assignSlot("CS101", "TS-3")); // The move is rejected because TS-3 would clash with CS102.
 
         assertEquals(List.of("CS101"),
                 courseIds(scheduler.timetable().get(TestFixtures.timeSlot("TS-1"))));
@@ -204,8 +204,8 @@ class CourseSchedulerTest {
         scheduler.addSlot(new TimeSlot("TS-X", day.withHour(10).withMinute(30),
                 day.withHour(12)));
 
-        scheduler.assignSlot("CS101", "TS-1"); // ends 10:30
-        scheduler.assignSlot("CS102", "TS-X"); // starts 10:30
+        scheduler.assignSlot("CS101", "TS-1"); // TS-1 ends at 10:30.
+        scheduler.assignSlot("CS102", "TS-X"); // TS-X starts at 10:30, so the two slots are back to back.
 
         assertEquals(2, scheduler.timetable().size());
         assertTrue(scheduler.conflicts().isEmpty());
@@ -235,7 +235,7 @@ class CourseSchedulerTest {
         assertThrows(NotFoundException.class, () -> scheduler.previewConflicts("CS101", "TS-99"));
     }
 
-    // ------------------------------------------------------------------- rooms
+    // Room assignment
 
     private CourseScheduler schedulerWithRooms(ResourceService rooms) {
         CourseScheduler withRooms = new CourseScheduler(rooms);
@@ -255,7 +255,7 @@ class CourseSchedulerTest {
         rooms.addResource(new Resource("R-SMALL", "Study nook", ResourceType.STUDY_ROOM, 6, "B-1"));
         CourseScheduler withRooms = schedulerWithRooms(rooms);
 
-        withRooms.assignRoom("CS101", "R-BIG"); // needs 60 seats, hall has 100
+        withRooms.assignRoom("CS101", "R-BIG"); // CS101 needs 60 seats, and the lecture hall has a capacity of 100.
 
         InvalidOperationException tooSmall = assertThrows(InvalidOperationException.class,
                 () -> withRooms.assignRoom("CS102", "R-SMALL"));
@@ -278,13 +278,13 @@ class CourseSchedulerTest {
 
         withRooms.assignSlot("CS101", "TS-1");
         withRooms.assignRoom("CS101", "R-BIG");
-        withRooms.assignRoom("CS102", "R-BIG"); // CS102 has no slot yet, so no clash
+        withRooms.assignRoom("CS102", "R-BIG"); // CS102 has no slot yet, so assigning the room does not immediately create a clash.
 
         List<Conflict> preview = withRooms.previewConflicts("CS102", "TS-2");
         assertTrue(preview.stream().anyMatch(c -> c.reason() == ConflictReason.ROOM_OVERLAP));
         assertThrows(InvalidOperationException.class, () -> withRooms.assignSlot("CS102", "TS-2"));
 
-        withRooms.assignSlot("CS102", "TS-3"); // a different time is fine
+        withRooms.assignSlot("CS102", "TS-3"); // Once CS102 moves to a non-overlapping slot, the shared room is no longer a conflict.
         assertTrue(withRooms.conflicts().isEmpty());
     }
 
@@ -298,12 +298,12 @@ class CourseSchedulerTest {
         withRooms.assignRoom("CS101", "R-BIG");
         withRooms.assignSlot("CS102", "TS-3");
 
-        // Same room, different times (TS-1 vs TS-3): no conflict.
+        // The same room at different times (TS-1 and TS-3) does not create a conflict.
         withRooms.assignRoom("CS102", "R-BIG");
         assertTrue(withRooms.conflicts().isEmpty());
     }
 
-    // -------------------------------------------------------- CourseRepository
+    // CourseRepository contract
 
     @Test
     void worksThroughTheSharedCourseRepositoryInterface() {
@@ -347,10 +347,10 @@ class CourseSchedulerTest {
 
         assertTrue(scheduler.enrollments().isEmpty());
         assertTrue(scheduler.timetable().isEmpty());
-        scheduler.assignSlot("CS102", "TS-2"); // the slot is free again
+        scheduler.assignSlot("CS102", "TS-2"); // Removing the course also frees its slot for later assignments.
     }
 
-    // ---------------------------------------------------- end-to-end scenario
+    // End-to-end scenario
 
     @Test
     void threeCoursesOneConflictingPairRejectedScheduleAlternativeSlotAccepted() {
@@ -358,7 +358,7 @@ class CourseSchedulerTest {
         scheduler.enroll("S1", "CS102");
         scheduler.enroll("S2", "MATH201");
 
-        // The conflicting pair as the detector sees it (CS101 in TS-1, CS102 in TS-2).
+        // The detector reports the conflicting pair when CS101 is placed in TS-1 and CS102 in TS-2.
         List<Conflict> pair = ConflictDetector.detect(
                 scheduler.listCourses(), scheduler.enrollments(),
                 Map.of("CS101", TestFixtures.timeSlot("TS-1"),
@@ -368,7 +368,7 @@ class CourseSchedulerTest {
         assertEquals(List.of(List.of("CS101", "CS102")),
                 ConflictDetector.clusters(scheduler.listCourses(), pair));
 
-        // The scheduler: first course in, conflicting second rejected, alternative accepted.
+        // The scheduler accepts the first course, rejects the conflicting second placement, and accepts the alternative slot.
         scheduler.assignSlot("CS101", "TS-1");
         assertThrows(InvalidOperationException.class, () -> scheduler.assignSlot("CS102", "TS-2"));
         assertEquals(1, scheduler.timetable().size());
@@ -392,7 +392,7 @@ class CourseSchedulerTest {
             try {
                 scheduler.assignSlot("CS102", "TS-2");
             } catch (InvalidOperationException expected) {
-                // rejected silently; the caller gets the exception
+                // The rejection is reported only through the exception; nothing is printed.
             }
             scheduler.conflicts();
             scheduler.timetable();

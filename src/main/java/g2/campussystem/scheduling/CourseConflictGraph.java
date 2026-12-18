@@ -9,36 +9,38 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Unweighted <b>directed</b> graph of course ids stored as adjacency lists.
+ * Represents an unweighted <b>directed</b> graph of course ids stored as
+ * adjacency lists.
  *
- * <p>This graph is deliberately small and separate from the weighted campus
- * navigation graph (Dijkstra), whose edges carry distances. A conflict between
- * two courses is symmetric, so conflicts are added with
- * {@link #addUndirectedEdge}, which stores one edge in each direction. A
- * directed graph is used so that cycle detection is meaningful (self-loops,
- * 2-cycles, 3-cycles).
+ * <p>The graph is deliberately small and kept separate from the weighted campus
+ * navigation graph used by Dijkstra, whose edges carry distances. Because a
+ * conflict between two courses is symmetric, conflicts are added through
+ * addUndirectedEdge, which stores one edge in each direction. A directed
+ * representation is retained so that cycle detection remains meaningful, for
+ * example for self-loops, 2-cycles, and 3-cycles.
  *
- * <p><b>Ordering:</b> vertices are kept in insertion order and each vertex's
+ * <p><b>Ordering:</b> Vertices are kept in insertion order, and each vertex's
  * neighbours are kept in the order the edges were added. Every traversal in
- * {@link Dfs} follows that order, so results are deterministic.
+ * Dfs follows that order, so results are deterministic.
  *
- * <p><b>Space:</b> O(V + E). {@code addEdge} is O(deg(from)) because it rejects
- * duplicate edges; every other mutator is O(1) on average.
+ * <p><b>Space:</b> The graph uses O(V + E) space. addEdge takes O(deg(from))
+ * time because it rejects duplicate edges, while every other mutator takes
+ * O(1) time on average.
  */
 public final class CourseConflictGraph {
 
     private final Map<String, List<String>> adjacency = new LinkedHashMap<>();
     private int edgeCount;
 
-    /** Adds a vertex; does nothing if it already exists. */
+    /** Adds a vertex with the given id, doing nothing if it already exists. */
     public void addVertex(String id) {
         DomainChecks.requireText(id, "id");
         adjacency.putIfAbsent(id, new ArrayList<>());
     }
 
     /**
-     * Adds the directed edge {@code from -> to}, creating missing vertices.
-     * A self-loop ({@code from.equals(to)}) is allowed.
+     * Adds the directed edge from -> to, creating either vertex if it does not
+     * already exist. A self-loop, where from equals to, is allowed.
      *
      * @return false if the edge already existed
      */
@@ -55,7 +57,10 @@ public final class CourseConflictGraph {
         return true;
     }
 
-    /** Adds {@code a -> b} and {@code b -> a} (a single edge for a self-loop). */
+    /**
+     * Adds the edge a -> b together with its reverse b -> a, storing a single
+     * edge when a and b are the same vertex.
+     */
     public void addUndirectedEdge(String a, String b) {
         addEdge(a, b);
         if (!a.equals(b)) {
@@ -72,14 +77,14 @@ public final class CourseConflictGraph {
         return neighbours != null && neighbours.contains(to);
     }
 
-    /** Vertex ids in insertion order (a copy). */
+    /** Returns a copy of the vertex ids in insertion order. */
     public List<String> vertices() {
         return new ArrayList<>(adjacency.keySet());
     }
 
     /**
-     * Read-only view of the out-neighbours of {@code id}, in the order the edges
-     * were added.
+     * Returns a read-only view of the out-neighbours of the given vertex, in
+     * the order the edges were added.
      *
      * @throws NotFoundException if the vertex does not exist
      */
@@ -95,7 +100,10 @@ public final class CourseConflictGraph {
         return adjacency.size();
     }
 
-    /** Number of directed edges (an undirected edge counts twice). */
+    /**
+     * Returns the number of directed edges stored in the graph; an undirected
+     * edge therefore counts twice.
+     */
     public int edgeCount() {
         return edgeCount;
     }

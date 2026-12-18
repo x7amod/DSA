@@ -2,7 +2,7 @@ package g2.campussystem.scheduling;
 
 import g2.campussystem.shared.DomainChecks;
 
-/** A student who can be enrolled in courses by the {@link CourseScheduler}. */
+/** Represents a student who can be enrolled in courses by the CourseScheduler. */
 public class Student {
 
     private final String id;

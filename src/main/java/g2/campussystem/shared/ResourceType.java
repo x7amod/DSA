@@ -1,6 +1,9 @@
 package g2.campussystem.shared;
 
-/** The kinds of bookable campus resource. */
+/**
+ * Enumerates the categories of resource that can be booked on campus,
+ * distinguishing classrooms, laboratories and study rooms.
+ */
 public enum ResourceType {
     CLASSROOM,
     LAB,

@@ -3,7 +3,11 @@ package g2.campussystem.shared;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
-/** An absolute time window used by bookings and the scheduler. */
+/**
+ * Represents an absolute time window with a start and an end, used by bookings
+ * and the scheduler. The end must fall strictly after the start, which ensures
+ * that every stored slot has positive duration.
+ */
 public class TimeSlot {
 
     private final String id;

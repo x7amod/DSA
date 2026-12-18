@@ -1,6 +1,10 @@
 package g2.campussystem.shared;
 
-/** Constructor guards shared by the domain types. */
+/**
+ * Provides validation helpers shared by the constructors of domain types.
+ * Centralising these checks keeps rejection behaviour consistent: invalid input
+ * fails fast with an IllegalArgumentException before an object is created.
+ */
 public final class DomainChecks {
 
     private DomainChecks() {

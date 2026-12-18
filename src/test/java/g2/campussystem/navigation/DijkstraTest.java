@@ -14,8 +14,9 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests for {@link Dijkstra}. Expected values are worked out by hand
- * from the campus in {@link NavigationFixtures}.
+ * Tests the behavior of Dijkstra. Expected values are worked out by hand
+ * from the campus graph in NavigationFixtures, and the cases cover shortest
+ * paths, tie-breaking, unreachable targets and input validation.
  *
  * @author Zahra Almosawi 202305120
  */
@@ -23,7 +24,7 @@ class DijkstraTest {
 
     private static final String MISSING = "B-MARS";
 
-    // ---------- correct distances ----------
+    // Distances and paths
 
     @Test
     void directPathUsesTheSingleWalkway() {
@@ -35,7 +36,9 @@ class DijkstraTest {
 
     @Test
     void multiHopPathIsShortestOverall() {
-        // 120 + 150 + 100 = 370 m (other routes: 400 m and 520 m).
+        // The chosen route totals 370 m (120 + 150 + 100), which is less than
+        // the 400 m route through Science and the 520 m route through Library
+        // and Engineering.
         Route route = Dijkstra.shortestPath(NavigationFixtures.campus(), STUDENT_CENTER, ENGINEERING);
 
         assertEquals(List.of(STUDENT_CENTER, LIBRARY, SCIENCE, ENGINEERING), route.getPath());
@@ -44,7 +47,8 @@ class DijkstraTest {
 
     @Test
     void longerChainBeatsALongDirectWalkway() {
-        // Direct is 400 m; via Science is 150 + 100 = 250 m.
+        // The direct Library-Engineering walkway is 400 m, while the
+        // two-walkway route through Science costs 150 + 100 = 250 m.
         Route route = Dijkstra.shortestPath(NavigationFixtures.campus(), LIBRARY, ENGINEERING);
 
         assertEquals(List.of(LIBRARY, SCIENCE, ENGINEERING), route.getPath());
@@ -91,11 +95,12 @@ class DijkstraTest {
         }
     }
 
-    // ---------- ties ----------
+    // Tie-breaking
 
     @Test
     void tieBetweenEqualRoutesKeepsTheBuildingAddedFirst() {
-        // Both routes are 200 m; B was added first, so it wins.
+        // Both paths from B-A to B-D cost 200 m, and the tie is broken toward
+        // B-B because it was inserted before B-C.
         CampusGraph graph = square("B-A", "B-B", "B-C", "B-D");
 
         Route route = Dijkstra.shortestPath(graph, "B-A", "B-D");
@@ -106,7 +111,8 @@ class DijkstraTest {
 
     @Test
     void tieBreakingFollowsInsertionOrder() {
-        // Same square, but C is added first, so it wins.
+        // The same square is built with B-C inserted before B-B, so the tie
+        // now resolves to the route through B-C.
         CampusGraph graph = square("B-A", "B-C", "B-B", "B-D");
 
         assertEquals(List.of("B-A", "B-C", "B-D"), Dijkstra.shortestPath(graph, "B-A", "B-D").getPath());
@@ -122,7 +128,7 @@ class DijkstraTest {
         }
     }
 
-    // ---------- unreachable, unknown and edge cases ----------
+    // Unreachable, unknown and edge cases
 
     @Test
     void unreachableTargetGivesAnEmptyRoute() {
@@ -163,7 +169,7 @@ class DijkstraTest {
 
     @Test
     void disconnectedGraphOnlyReachesItsOwnPart() {
-        // Two separate pairs: A-B and C-D.
+        // The graph consists of two disconnected pairs, B-A-B-B and B-C-B-D.
         CampusGraph graph = new CampusGraph();
         for (String id : List.of("B-A", "B-B", "B-C", "B-D")) {
             graph.addBuilding(new Building(id, id, ""));
@@ -213,9 +219,9 @@ class DijkstraTest {
         assertThrows(UnsupportedOperationException.class, () -> route.getPath().add("X"));
     }
 
-    // ---------- helpers ----------
+    // Helpers
 
-    /** A square: a joins b and c, and both join d (all 100 m). */
+    /** Builds a four-vertex square in which a connects to b and c, and both connect to d, with every walkway measuring 100 m. */
     private static CampusGraph square(String a, String b, String c, String d) {
         CampusGraph graph = new CampusGraph();
         for (String id : List.of(a, b, c, d)) {
@@ -228,7 +234,7 @@ class DijkstraTest {
         return graph;
     }
 
-    /** The graph as text, to compare before and after. */
+    /** Serializes each building and its walkways so the graph state can be compared before and after an operation. */
     private static List<String> snapshot(CampusGraph graph) {
         List<String> lines = new ArrayList<>();
         for (String id : graph.buildingIds()) {

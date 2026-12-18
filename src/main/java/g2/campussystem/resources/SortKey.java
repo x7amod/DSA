@@ -1,11 +1,14 @@
 package g2.campussystem.resources;
 
-/** The criteria by which resources can be listed (see {@link ResourceComparators}). */
+/**
+ * Enumerates the criteria by which resources can be listed. The
+ * ResourceComparators class maps each constant to its comparator.
+ */
 public enum SortKey {
-    /** Smallest capacity first. */
+    /** Orders resources by ascending capacity, with the smallest first. */
     CAPACITY,
-    /** Available resources first. */
+    /** Places available resources before unavailable ones. */
     AVAILABILITY,
-    /** Most-booked resources first (booking count, descending). */
+    /** Orders resources by descending booking count, with the most booked first. */
     POPULARITY
 }
